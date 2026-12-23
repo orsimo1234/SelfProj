@@ -11,7 +11,7 @@
 ### Day 1 — Core Documentation, OpenSpec & Repo Skeleton
 - [x] **Commit 1:** Create `AGENT.md`, `openspec/` (`project.md`, 4 specs, `001-mvp-foundation/`), `PLAN.md`, and initial `CONTEXT.md` before writing application code.
   - **Commit Message:** `chore(docs): initialize AGENT.md, PLAN.md, CONTEXT.md, and OpenSpec structure`
-- [ ] **Commit 2:** Initialize Git repository, `.gitignore` (protecting `.env`, `*.db`, GTFS zips), root/service `.env.example` (`DEFAULT_LANG=he`), FastAPI `backend/` skeleton (`/api/health`, `/api/config`), and React + Vite + Tailwind `frontend/` skeleton.
+- [x] **Commit 2:** Initialize Git repository, `.gitignore` (protecting `.env`, `*.db`, GTFS zips), root/service `.env.example` (`DEFAULT_LANG=he`), FastAPI `backend/` skeleton (`/api/health`, `/api/config`), and React + Vite + Tailwind `frontend/` skeleton.
   - **Commit Message:** `chore(setup): initialize git, env templates, and backend/frontend skeletons`
 
 ### Day 2 — SQLite Schema, Seed Data & GTFS Trimmer
