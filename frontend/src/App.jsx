@@ -12,6 +12,13 @@ const COPY = {
     title: "Moovit Lite",
     subtitle: "מסדרון חולון / ראשון לציון / תל אביב",
     searchPlaceholder: "חיפוש תחנה, קוד תחנה או קו...",
+    clearSearch: "נקה חיפוש",
+    searching: "מחפש...",
+    searchError: "שגיאה בחיפוש",
+    noSearchResults: "לא נמצאו תחנות או קווים מתאימים",
+    stopsSection: "תחנות",
+    linesSection: "קווים",
+    stopCodeLabel: "קוד תחנה",
     modeStatic: "סטטי",
     modeLive: "חי",
     plannerButton: "מסלול",
@@ -34,6 +41,13 @@ const COPY = {
     title: "Moovit Lite",
     subtitle: "Holon / Rishon LeZion / Tel Aviv corridor",
     searchPlaceholder: "Search stop, stop code, or line...",
+    clearSearch: "Clear search",
+    searching: "Searching...",
+    searchError: "Search failed",
+    noSearchResults: "No matching stops or lines",
+    stopsSection: "Stops",
+    linesSection: "Lines",
+    stopCodeLabel: "Stop code",
     modeStatic: "Static",
     modeLive: "Live",
     plannerButton: "Plan",
@@ -62,6 +76,7 @@ export default function App() {
   const [focusTarget, setFocusTarget] = useState(null);
   const [viewport, setViewport] = useState(null);
   const [selectedStop, setSelectedStop] = useState(null);
+  const [selectedRoute, setSelectedRoute] = useState(null);
   const [minStopZoom, setMinStopZoom] = useState(13);
   const [maxViewportStops, setMaxViewportStops] = useState(150);
   const [panelExpanded, setPanelExpanded] = useState(false);
@@ -131,7 +146,14 @@ export default function App() {
 
   const handleSelectStop = useCallback((stop) => {
     setSelectedStop(stop);
+    setSelectedRoute(null);
     setFocusTarget({ lat: stop.stop_lat, lon: stop.stop_lon, zoom: 15, ts: Date.now() });
+    setPanelExpanded(true);
+  }, []);
+
+  const handleSelectRoute = useCallback((route) => {
+    setSelectedRoute(route);
+    setSelectedStop(null);
     setPanelExpanded(true);
   }, []);
 
@@ -155,6 +177,8 @@ export default function App() {
         onToggleLang={() => setLang((prev) => (prev === "he" ? "en" : "he"))}
         onToggleDataMode={() => setDataMode((prev) => (prev === "static" ? "live" : "static"))}
         onOpenPlanner={() => setPanelExpanded(true)}
+        onSelectStop={handleSelectStop}
+        onSelectRoute={handleSelectRoute}
       />
 
       {(zoomTooLow || truncated || stopsError) && (

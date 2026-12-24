@@ -1,4 +1,5 @@
-import { Bus, Globe, Radio, Route, Search } from "lucide-react";
+import { Globe, Radio, Route } from "lucide-react";
+import SearchBar from "./SearchBar";
 
 export default function FloatingHeader({
   labels,
@@ -7,21 +8,18 @@ export default function FloatingHeader({
   onToggleLang,
   onToggleDataMode,
   onOpenPlanner,
+  onSelectStop,
+  onSelectRoute,
 }) {
   return (
     <header className="pointer-events-none fixed inset-x-3 top-3 z-[1000] md:inset-x-auto md:start-4 md:top-4 md:w-96">
       <div className="pointer-events-auto rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-lg backdrop-blur-md">
-        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-          <Search className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
-          <input
-            type="search"
-            placeholder={labels.searchPlaceholder}
-            aria-label={labels.searchPlaceholder}
-            readOnly
-            className="w-full bg-transparent text-start text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
-          />
-          <Bus className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
-        </div>
+        <SearchBar
+          labels={labels}
+          lang={lang}
+          onSelectStop={onSelectStop}
+          onSelectRoute={onSelectRoute}
+        />
 
         <div className="mt-2.5 flex items-center justify-between gap-2">
           <button

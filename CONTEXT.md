@@ -427,3 +427,18 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 6 — Commit 12:** Implement `useViewportStops` hook with `300ms` debounce, `AbortController`, zoom prompt, and interactive stop markers.
+
+---
+
+## Session 13 — 2026-12-24 (Day 7 — Commit 13: Floating SearchBar for Stops & Lines)
+
+### Summary & Decisions
+- Added `searchTransit` to `frontend/src/services/api.js`.
+- Created `frontend/src/components/SearchBar.jsx` with `250ms` debounced `GET /api/search` lookup, `AbortController`, separate **Lines** (colored badge) and **Stops** (localized name + stop code) sections, clear button, loading/empty/error states, `Escape` and outside-click close.
+- Wired `SearchBar` into `FloatingHeader.jsx` and selection callbacks into `App.jsx` (pans/zooms map on stop selection and opens panel).
+
+### Verification Results
+- `npm run build` exited `0` cleanly.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 7 — Commit 13:** Implement floating `SearchBar` for stops and transit lines.

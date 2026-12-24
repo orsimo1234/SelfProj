@@ -53,7 +53,7 @@
   - **Commit Message:** `feat(map): add debounced viewport stop loading with marker cap and zoom guard`
 
 ### Day 7 — Search, Stop Arrivals Board & Route Polylines
-- [ ] **Commit 13:** Implement floating `SearchBar` (debounced `/api/search` lookup for stops and lines) that pans/zooms map and opens selected stop or route.
+- [x] **Commit 13:** Implement floating `SearchBar` (debounced `/api/search` lookup for stops and lines) that pans/zooms map and opens selected stop or route.
   - **Commit Message:** `feat(ui): implement floating search bar for stops and transit lines`
 - [ ] **Commit 14:** Implement `ArrivalsBoard` ("Arriving in X min") inside the bottom sheet/side panel and render selected line's `<Polyline>` on the Leaflet map.
   - **Commit Message:** `feat(ui): add stop arrivals board and map route polyline overlay`

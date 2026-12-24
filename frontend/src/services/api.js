@@ -39,6 +39,14 @@ export function fetchViewportStops({ minLat, maxLat, minLon, maxLon, zoom, limit
   return requestJson(`/api/stops?${params.toString()}`, { signal });
 }
 
+export function searchTransit(q, limit = 15, signal) {
+  const params = new URLSearchParams({
+    q: q.trim(),
+    limit: String(limit),
+  });
+  return requestJson(`/api/search?${params.toString()}`, { signal });
+}
+
 export function getLocalizedStopName(stop, lang) {
   if (!stop) {
     return "";
