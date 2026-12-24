@@ -157,3 +157,41 @@
 ### Next Steps (For Next Session)
 1. Commit Day 2 — Commit 4 changes: `feat(gtfs): add seed dataset loader and standalone Israeli MoT GTFS trimmer`.
 2. Start **Phase 2 — Day 3 — Commit 5**: Define Pydantic domain/response models (`backend/app/models/`) and `TransitDataProvider` Strategy interface + `ProviderManager` (`backend/app/providers/base.py`, `manager.py`).
+
+---
+
+## Session 5 — 2026-12-24 (Day 3 — Commit 5: Pydantic Schemas & TransitDataProvider Strategy Base)
+
+### Summary & Decisions
+- Started **Phase 2: Backend Development** with Day 3 — Commit 5:
+  - Created `backend/app/models/transit.py` and `backend/app/models/__init__.py` defining all shared Pydantic v2 schemas matching `openspec/specs/transit-api.md` and `openspec/specs/routing-engine.md`: `HealthResponse`, `ClientConfigResponse`, `StopBase`, `ViewportQuery` (with strict coordinate, zoom, limit `<= 150`, and `min < max` validation), `ViewportStopsResponse`, `RouteSummary`, `SearchResponse`, `RouteDirectionDetail`, `RouteDetailResponse`, `ArrivalItem`, `ArrivalsResult` (`ArrivalsResponse` alias), `TransitLeg`, `WalkLeg`, discriminated union `ItineraryLeg`, `Itinerary`, and `PlanResponse`.
+  - Created `backend/app/providers/base.py` defining `@runtime_checkable TransitDataProvider(Protocol)` and domain errors (`StopNotFoundError`, `ProviderError`, `LiveDataUnavailableError`).
+  - Created `backend/app/providers/manager.py` implementing `ProviderManager` with runtime Static/Live switching, automatic graceful fallback to static provider on timeout (`live_api_timeout`), HTTP error (`live_api_error`), `ProviderError` (`exc.reason`), unconfigured live provider (`live_provider_not_configured`), empty arrivals (`no_live_data`), and unexpected errors — while propagating `StopNotFoundError` directly so 404s are never masked.
+  - Updated `backend/app/main.py` to import `HealthResponse` and `ClientConfigResponse` from `app.models`, removing duplicate local model definitions.
+
+### Files Created & Modified
+- Created:
+  - `backend/app/models/__init__.py`
+  - `backend/app/models/transit.py`
+  - `backend/app/providers/__init__.py`
+  - `backend/app/providers/base.py`
+  - `backend/app/providers/manager.py`
+- Modified:
+  - `backend/app/main.py` (reused shared schemas from `app.models`)
+  - `PLAN.md` (checked off Day 3 — Commit 5)
+  - `openspec/changes/001-mvp-foundation/tasks.md` (checked off Pydantic schemas & Strategy base task)
+  - `CONTEXT.md` (this Session 5 log)
+
+### Verification Results
+- `ViewportQuery` accepted valid bounds and rejected inverted bounds, equal bounds, `limit=151`, and `zoom=23`.
+- All response models serialized cleanly; `PlanResponse` JSON round-trip preserved discriminated union types (`TransitLeg`, `WalkLeg`).
+- `isinstance(..., TransitDataProvider)` returned `True` for conforming provider.
+- `ProviderManager` verified across all 7 scenarios (`static`, healthy `live`, `httpx.ReadTimeout`, `httpx.ConnectError`, empty live arrivals, `live_provider=None`, and `StopNotFoundError` propagation) plus `LiveDataUnavailableError` and custom `ProviderError`.
+- FastAPI `TestClient(app)` verified `GET /api/health` (`200`, `database: "connected"`, `stops_count: 14`) and `GET /api/config` (`200`, `default_lang: "he"`).
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 3 — Commit 5:** Define Pydantic domain/response models (`backend/app/models/`) and `TransitDataProvider` Strategy interface + `ProviderManager`.
+
+### Next Steps (For Next Session)
+1. Commit Day 3 — Commit 5 changes: `feat(api): add Pydantic schemas and TransitDataProvider strategy interface`.
+2. Execute **Day 3 — Commit 6**: Implement `GET /api/stops` (strict bounding box `min_lat`/`max_lat`/`min_lon`/`max_lon`, `zoom >= 13` guard, `limit <= 150` cap) and `GET /api/search` (stops & routes by name/code/number).

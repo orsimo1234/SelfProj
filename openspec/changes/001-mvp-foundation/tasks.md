@@ -9,7 +9,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 - [x] Implement `seed_db.py` and standalone `trim_gtfs.py`
 
 ## Phase 2: Backend Development
-- [ ] Define Pydantic schemas and `TransitDataProvider` Strategy base
+- [x] Define Pydantic schemas and `TransitDataProvider` Strategy base
 - [ ] Implement `GET /api/stops` (viewport bbox + zoom cap) and `GET /api/search`
 - [ ] Implement `GET /api/routes/{route_id}` (polyline + ordered stops)
 - [ ] Implement `StaticSQLiteProvider` arrivals (after-midnight `>= 24:00:00` + calendars)
