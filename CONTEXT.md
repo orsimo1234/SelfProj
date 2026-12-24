@@ -195,3 +195,42 @@
 ### Next Steps (For Next Session)
 1. Commit Day 3 — Commit 5 changes: `feat(api): add Pydantic schemas and TransitDataProvider strategy interface`.
 2. Execute **Day 3 — Commit 6**: Implement `GET /api/stops` (strict bounding box `min_lat`/`max_lat`/`min_lon`/`max_lon`, `zoom >= 13` guard, `limit <= 150` cap) and `GET /api/search` (stops & routes by name/code/number).
+
+---
+
+## Session 6 — 2026-12-24 (Day 3 — Commit 6: Viewport Stops & Transit Search Endpoints)
+
+### Summary & Decisions
+- Completed **Day 3** by implementing viewport-optimized stops loading and bilingual transit search matching `openspec/specs/transit-api.md` §3.3–§3.4:
+  - Created `backend/app/services/transit_queries.py` and `backend/app/services/__init__.py`:
+    - `DatabaseNotInitializedError` prevents read endpoints from silently creating an empty DB file (mapped to HTTP `503` in routers).
+    - `get_stops_in_viewport` enforces `zoom >= min_stop_zoom` (returning `stops=[]`, `zoom_too_low=True` below threshold), runs an indexed `BETWEEN` range query against `idx_stops_lat_lon`, and queries `effective_limit + 1` rows to detect `truncated` cleanly without a separate `COUNT(*)` query.
+    - `search_transit` escapes SQL `LIKE` wildcards (`\`, `%`, `_`) with `ESCAPE '\'` and searches bilingual stop/route names, stop codes, and route short names—ranking exact code/route matches first, prefix matches second, and substring matches third.
+  - Created `backend/app/routers/stops.py` (`GET /api/stops` with `Annotated[ViewportQuery, Query()]`), `backend/app/routers/search.py` (`GET /api/search` with blank-query guard), and `backend/app/routers/__init__.py`.
+  - Registered `stops_router` and `search_router` in `backend/app/main.py`.
+
+### Files Created & Modified
+- Created:
+  - `backend/app/services/__init__.py`
+  - `backend/app/services/transit_queries.py`
+  - `backend/app/routers/__init__.py`
+  - `backend/app/routers/stops.py`
+  - `backend/app/routers/search.py`
+- Modified:
+  - `backend/app/main.py` (registered `stops_router` and `search_router`)
+  - `PLAN.md` (checked off Day 3 — Commit 6)
+  - `openspec/changes/001-mvp-foundation/tasks.md` (checked off `/api/stops` and `/api/search` task)
+  - `CONTEXT.md` (this Session 6 log)
+
+### Verification Results
+- `GET /api/stops`: verified full corridor (`count=14`, `truncated=False`), zoom guard (`zoom=12` -> `stops=[]`, `zoom_too_low=True`), truncation (`limit=5` -> `truncated=True`), tight Holon bbox (exact 3 Holon stops), and HTTP `422` on missing/inverted/out-of-range params.
+- `EXPLAIN QUERY PLAN` confirmed `SEARCH stops USING INDEX idx_stops_lat_lon (stop_lat>? AND stop_lat<?)`.
+- `GET /api/search`: verified Hebrew (`חולון`), case-insensitive English (`holon`), exact stop code (`20201` -> `S_HOLON_MALL` first), exact route ranking (`1` -> `R1` before `R173`/`R189`), wildcard escaping (`%` -> empty results), and HTTP `422` on blank/oversized queries or `limit=31`.
+- Regression checks on `GET /api/health` (`connected`, `stops_count=14`) and `GET /api/config` (`200`) passed.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 3 — Commit 6:** Implement `GET /api/stops` (viewport bbox + zoom guard + marker cap) and `GET /api/search`.
+
+### Next Steps (For Next Session)
+1. Commit Day 3 — Commit 6 changes: `feat(api): implement viewport-filtered stops endpoint and transit search`.
+2. Execute **Day 4 — Commit 7**: Implement `GET /api/routes/{route_id}` returning route metadata, ordered stops by direction, and polyline coordinates from `shapes` (with stop-sequence fallback).

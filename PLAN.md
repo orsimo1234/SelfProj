@@ -27,7 +27,7 @@
 ### Day 3 — Strategy Base, Viewport Stops & Search
 - [x] **Commit 5:** Define Pydantic domain/response models (`backend/app/models/`) and `TransitDataProvider` Strategy interface + `ProviderManager` (`backend/app/providers/base.py`, `manager.py`).
   - **Commit Message:** `feat(api): add Pydantic schemas and TransitDataProvider strategy interface`
-- [ ] **Commit 6:** Implement `GET /api/stops` (strict bounding box `min_lat`/`max_lat`/`min_lon`/`max_lon`, `zoom >= 13` guard, `limit <= 150` cap) and `GET /api/search` (stops & routes by name/code/number).
+- [x] **Commit 6:** Implement `GET /api/stops` (strict bounding box `min_lat`/`max_lat`/`min_lon`/`max_lon`, `zoom >= 13` guard, `limit <= 150` cap) and `GET /api/search` (stops & routes by name/code/number).
   - **Commit Message:** `feat(api): implement viewport-filtered stops endpoint and transit search`
 
 ### Day 4 — Route Polylines & Static Scheduled Arrivals
