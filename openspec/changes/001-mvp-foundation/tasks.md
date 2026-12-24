@@ -17,7 +17,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 - [x] Extend routing engine to 1-transfer BFS/Dijkstra (same-stop & 400m walk)
 
 ## Phase 3: UI / Frontend Development
-- [ ] Initialize mobile-first React + Tailwind + Leaflet + OSM shell
+- [x] Initialize mobile-first React + Tailwind + Leaflet + OSM shell
 - [ ] Implement debounced viewport stop loading & marker cap
 - [ ] Implement floating search bar & responsive bottom sheet / side panel
 - [ ] Implement arrivals board & route polyline rendering

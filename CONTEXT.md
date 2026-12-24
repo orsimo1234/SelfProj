@@ -375,3 +375,39 @@
 
 ### Next Steps (For Next Session)
 1. Start **Phase 3 — Day 6 — Commit 11**: Build responsive mobile-first app shell (`100dvh` Leaflet + OpenStreetMap canvas, floating header container, collapsible bottom sheet / desktop side panel).
+
+---
+
+## Session 11 — 2026-12-24 (Day 6 — Commit 11: Mobile-First Leaflet OpenStreetMap Shell & Responsive Panel)
+
+### Summary & Decisions
+- Started **Phase 3: UI / Frontend Development** matching `openspec/specs/frontend-ui.md` §2:
+  - Installed `leaflet` and `lucide-react` in `frontend/`.
+  - Created `frontend/src/components/MapCanvas.jsx` rendering a full-bleed `h-dvh w-full` Leaflet + OpenStreetMap map with `zoomControl` at `bottomright`, `onViewportChange` hook ready for Commit 12, React StrictMode cleanup (`map.remove()`), and `leaflet/dist/leaflet.css`.
+  - Created `frontend/src/components/FloatingHeader.jsx` with floating search input shell and compact action pills (`Static`/`Live`, `Plan`, `EN`/`עב`) using RTL-safe Tailwind logical utilities (`start-*`, `text-start`).
+  - Created `frontend/src/components/ResponsivePanel.jsx` providing a collapsible mobile bottom sheet (`h-28` peek / `h-[56dvh]` expanded) and desktop floating side panel (`md:start-4 md:top-32 md:bottom-4 md:w-96`).
+  - Updated `frontend/src/index.css` and `frontend/src/App.jsx` composing the full-bleed shell with bilingual `COPY` (`he`/`en`), dynamic `dir`/`lang` sync, and `/api/health` + `/api/config` bootstrap via `AbortController`.
+
+### Files Created & Modified
+- Created:
+  - `frontend/src/components/MapCanvas.jsx`
+  - `frontend/src/components/FloatingHeader.jsx`
+  - `frontend/src/components/ResponsivePanel.jsx`
+- Modified:
+  - `frontend/package.json`, `frontend/package-lock.json`
+  - `frontend/src/index.css`
+  - `frontend/src/App.jsx`
+  - `PLAN.md` (checked off Day 6 — Commit 11)
+  - `openspec/changes/001-mvp-foundation/tasks.md` (checked off mobile-first shell task)
+  - `CONTEXT.md` (this Session 11 log)
+
+### Verification Results
+- `npm run build` succeeded cleanly (`dist/index.html`, `dist/assets/index-2phFvRY4.css`, `dist/assets/index-DdOUHIBz.js`).
+- `git status --short -u` confirmed zero `node_modules/` or `dist/` artifacts tracked.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 6 — Commit 11:** Build responsive mobile-first Leaflet + OpenStreetMap shell and panel.
+
+### Next Steps (For Next Session)
+1. Commit Day 6 — Commit 11 changes: `feat(ui): build mobile-first Leaflet OpenStreetMap shell and responsive panel`.
+2. Execute **Day 6 — Commit 12**: Implement `useViewportStops` hook with `300ms` debounce, `AbortController` cancellation, `min_stop_zoom` zoom prompt, and interactive stop markers.
