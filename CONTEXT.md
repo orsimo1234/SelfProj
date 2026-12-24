@@ -234,3 +234,40 @@
 ### Next Steps (For Next Session)
 1. Commit Day 3 — Commit 6 changes: `feat(api): implement viewport-filtered stops endpoint and transit search`.
 2. Execute **Day 4 — Commit 7**: Implement `GET /api/routes/{route_id}` returning route metadata, ordered stops by direction, and polyline coordinates from `shapes` (with stop-sequence fallback).
+
+---
+
+## Session 7 — 2026-12-24 (Day 4 — Commit 7: Route Detail & Polyline Geometry Endpoint)
+
+### Summary & Decisions
+- Implemented `GET /api/routes/{route_id}` matching `openspec/specs/transit-api.md` §3.6:
+  - Added `RouteNotFoundError` and `get_route_detail` in `backend/app/services/transit_queries.py` (exported in `backend/app/services/__init__.py`).
+  - For each distinct `direction_id`, selects a deterministic representative trip favoring non-empty `shape_id`, then max stop count, then `trip_id ASC`.
+  - Queries ordered stops from `stop_times JOIN stops`, loads polyline coordinates from `shapes` (`polyline_source="shape"`), and falls back cleanly to ordered stop coordinates (`polyline_source="stops"`) when no shape geometry exists (e.g., `R204`).
+  - Created `backend/app/routers/routes.py` mapping `RouteNotFoundError` to HTTP `404` and `DatabaseNotInitializedError` to HTTP `503`.
+  - Exported `routes_router` from `backend/app/routers/__init__.py` and registered it in `backend/app/main.py`.
+
+### Files Created & Modified
+- Created:
+  - `backend/app/routers/routes.py`
+- Modified:
+  - `backend/app/services/transit_queries.py` (added `RouteNotFoundError`, `get_route_detail`)
+  - `backend/app/services/__init__.py`
+  - `backend/app/routers/__init__.py`
+  - `backend/app/main.py` (registered `routes_router`)
+  - `PLAN.md` (checked off Day 4 — Commit 7)
+  - `openspec/changes/001-mvp-foundation/tasks.md` (checked off `/api/routes/{route_id}` task)
+  - `CONTEXT.md` (this Session 7 log)
+
+### Verification Results
+- `GET /api/routes/R189` -> `200`: 2 directions (`0`, `1`), both `polyline_source="shape"`, 6 ordered stops each, 11 polyline coordinates each, top-level `polyline == directions[0].polyline`.
+- `GET /api/routes/R204` -> `200`: 1 direction, `polyline_source="stops"` fallback verified, 3 ordered stops matching exact polyline coordinates.
+- `GET /api/routes/NO_SUCH_ROUTE` -> `404`.
+- Regression checks on `/api/health`, `/api/stops`, and `/api/search` passed (`200`).
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 4 — Commit 7:** Implement `GET /api/routes/{route_id}` returning route metadata, ordered stops by direction, and polyline coordinates from `shapes` (with stop-sequence fallback).
+
+### Next Steps (For Next Session)
+1. Commit Day 4 — Commit 7 changes: `feat(api): implement route detail and polyline geometry endpoint`.
+2. Execute **Day 4 — Commit 8**: Implement `StaticSQLiteProvider` and `GET /api/stops/{stop_id}/arrivals` handling active weekday/weekend `calendar` rules and after-midnight (`00:00–03:59` querying previous day's `>= 24:00:00` trips).

@@ -5,11 +5,23 @@ import sqlite3
 
 from app.config import settings
 from app.db import db_session, resolve_db_path
-from app.models import RouteSummary, SearchResponse, StopBase, ViewportQuery, ViewportStopsResponse
+from app.models import (
+    RouteDetailResponse,
+    RouteDirectionDetail,
+    RouteSummary,
+    SearchResponse,
+    StopBase,
+    ViewportQuery,
+    ViewportStopsResponse,
+)
 
 
 class DatabaseNotInitializedError(Exception):
     """Raised when a read endpoint is called before the SQLite database file exists."""
+
+
+class RouteNotFoundError(Exception):
+    """Raised when a requested route_id does not exist in SQLite."""
 
 
 def _escape_like(value: str) -> str:
@@ -164,4 +176,111 @@ def search_transit(
     return SearchResponse(
         stops=[_row_to_stop(row) for row in stop_rows],
         routes=[_row_to_route(row) for row in route_rows],
+    )
+
+
+def get_route_detail(
+    route_id: str,
+    *,
+    db_path: Path | str | None = None,
+) -> RouteDetailResponse:
+    """Return route metadata, ordered stops per direction, and polyline coordinates."""
+    resolved = resolve_db_path(db_path)
+    if not resolved.exists():
+        raise DatabaseNotInitializedError(f"Database file not found: {resolved}")
+
+    with db_session(resolved) as conn:
+        route_row = conn.execute(
+            """
+            SELECT route_id, agency_id, route_short_name, route_long_name,
+                   route_long_name_en, route_type, route_color
+            FROM routes
+            WHERE route_id = ?
+            """,
+            (route_id,),
+        ).fetchone()
+        if route_row is None:
+            raise RouteNotFoundError(f"Route not found: {route_id}")
+
+        direction_rows = conn.execute(
+            """
+            SELECT DISTINCT direction_id
+            FROM trips
+            WHERE route_id = ?
+            ORDER BY direction_id ASC
+            """,
+            (route_id,),
+        ).fetchall()
+
+        directions: list[RouteDirectionDetail] = []
+        for dir_row in direction_rows:
+            direction_id = int(dir_row["direction_id"])
+            # Pick a deterministic representative trip favoring shaped, longest variants.
+            rep_trip = conn.execute(
+                """
+                SELECT t.trip_id, t.trip_headsign, t.trip_headsign_en, t.shape_id,
+                       COUNT(st.stop_sequence) AS stop_count
+                FROM trips t
+                LEFT JOIN stop_times st ON st.trip_id = t.trip_id
+                WHERE t.route_id = ? AND t.direction_id = ?
+                GROUP BY t.trip_id
+                ORDER BY (t.shape_id IS NOT NULL AND t.shape_id != '') DESC,
+                         stop_count DESC,
+                         t.trip_id ASC
+                LIMIT 1
+                """,
+                (route_id, direction_id),
+            ).fetchone()
+            if rep_trip is None:
+                continue
+
+            stop_rows = conn.execute(
+                """
+                SELECT s.stop_id, s.stop_code, s.stop_name, s.stop_name_en,
+                       s.stop_lat, s.stop_lon
+                FROM stop_times st
+                JOIN stops s ON s.stop_id = st.stop_id
+                WHERE st.trip_id = ?
+                ORDER BY st.stop_sequence ASC
+                """,
+                (rep_trip["trip_id"],),
+            ).fetchall()
+            ordered_stops = [_row_to_stop(row) for row in stop_rows]
+
+            shape_id = (rep_trip["shape_id"] or "").strip()
+            shape_rows: list[sqlite3.Row] = []
+            if shape_id:
+                shape_rows = conn.execute(
+                    """
+                    SELECT shape_pt_lat, shape_pt_lon
+                    FROM shapes
+                    WHERE shape_id = ?
+                    ORDER BY shape_pt_sequence ASC
+                    """,
+                    (shape_id,),
+                ).fetchall()
+
+            if shape_rows:
+                polyline = [[float(r["shape_pt_lat"]), float(r["shape_pt_lon"])] for r in shape_rows]
+                polyline_source = "shape"
+            else:
+                # Fall back to ordered stop coordinates when no shape geometry is present.
+                polyline = [[stop.stop_lat, stop.stop_lon] for stop in ordered_stops]
+                polyline_source = "stops"
+
+            directions.append(
+                RouteDirectionDetail(
+                    direction_id=direction_id,
+                    headsign=rep_trip["trip_headsign"],
+                    headsign_en=rep_trip["trip_headsign_en"],
+                    polyline=polyline,
+                    polyline_source=polyline_source,
+                    stops=ordered_stops,
+                )
+            )
+
+    return RouteDetailResponse(
+        route=_row_to_route(route_row),
+        polyline=directions[0].polyline if directions else [],
+        directions=directions,
     )

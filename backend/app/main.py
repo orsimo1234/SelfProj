@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.db import db_session
 from app.models import ClientConfigResponse, HealthResponse
-from app.routers import search_router, stops_router
+from app.routers import routes_router, search_router, stops_router
 
 
 app = FastAPI(title="Moovit Lite API", version="0.1.0")
@@ -23,6 +23,7 @@ app.add_middleware(
 
 app.include_router(stops_router)
 app.include_router(search_router)
+app.include_router(routes_router)
 
 
 @app.get("/api/health", response_model=HealthResponse, tags=["system"])

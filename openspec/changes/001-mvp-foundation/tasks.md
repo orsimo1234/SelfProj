@@ -11,7 +11,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 ## Phase 2: Backend Development
 - [x] Define Pydantic schemas and `TransitDataProvider` Strategy base
 - [x] Implement `GET /api/stops` (viewport bbox + zoom cap) and `GET /api/search`
-- [ ] Implement `GET /api/routes/{route_id}` (polyline + ordered stops)
+- [x] Implement `GET /api/routes/{route_id}` (polyline + ordered stops)
 - [ ] Implement `StaticSQLiteProvider` arrivals (after-midnight `>= 24:00:00` + calendars)
 - [ ] Implement 0-transfer routing service and `/api/plan` endpoint
 - [ ] Extend routing engine to 1-transfer BFS/Dijkstra (same-stop & 400m walk)
