@@ -49,7 +49,7 @@
 ### Day 6 — Mobile-First Shell & Viewport-Optimized Map
 - [x] **Commit 11:** Build responsive mobile-first app shell (`100dvh` map canvas, floating header container, bottom sheet / desktop side panel skeleton) with Tailwind CSS and Leaflet + OpenStreetMap tiles.
   - **Commit Message:** `feat(ui): build mobile-first Leaflet OpenStreetMap shell and responsive panel`
-- [ ] **Commit 12:** Implement `useViewportStops` hook with `300ms` debounce, `AbortController` cancellation, `min_stop_zoom` zoom prompt, and interactive stop markers.
+- [x] **Commit 12:** Implement `useViewportStops` hook with `300ms` debounce, `AbortController` cancellation, `min_stop_zoom` zoom prompt, and interactive stop markers.
   - **Commit Message:** `feat(map): add debounced viewport stop loading with marker cap and zoom guard`
 
 ### Day 7 — Search, Stop Arrivals Board & Route Polylines

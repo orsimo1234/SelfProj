@@ -18,7 +18,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 
 ## Phase 3: UI / Frontend Development
 - [x] Initialize mobile-first React + Tailwind + Leaflet + OSM shell
-- [ ] Implement debounced viewport stop loading & marker cap
+- [x] Implement debounced viewport stop loading & marker cap
 - [ ] Implement floating search bar & responsive bottom sheet / side panel
 - [ ] Implement arrivals board & route polyline rendering
 - [ ] Implement A-to-B route planner UI

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { getLocalizedStopName } from "../services/api";
 
 const DEFAULT_CENTER = [32.025, 34.785];
 const DEFAULT_ZOOM = 14;
@@ -11,15 +12,26 @@ const OSM_ATTRIBUTION =
 export default function MapCanvas({
   center = DEFAULT_CENTER,
   zoom = DEFAULT_ZOOM,
+  stops = [],
+  selectedStopId = null,
+  lang = "he",
+  focusTarget = null,
   onViewportChange,
+  onSelectStop,
 }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const stopsLayerRef = useRef(null);
   const viewportCallbackRef = useRef(onViewportChange);
+  const selectStopCallbackRef = useRef(onSelectStop);
 
   useEffect(() => {
     viewportCallbackRef.current = onViewportChange;
   }, [onViewportChange]);
+
+  useEffect(() => {
+    selectStopCallbackRef.current = onSelectStop;
+  }, [onSelectStop]);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) {
@@ -39,6 +51,8 @@ export default function MapCanvas({
     }).addTo(map);
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
+
+    stopsLayerRef.current = L.layerGroup().addTo(map);
 
     const emitViewport = () => {
       if (!viewportCallbackRef.current) {
@@ -62,26 +76,54 @@ export default function MapCanvas({
       map.off("moveend zoomend", emitViewport);
       map.remove();
       mapRef.current = null;
+      stopsLayerRef.current = null;
     };
-    // Initialize map once; subsequent view updates run in the effect below.
+    // Initialize map once; subsequent view updates run in dedicated effects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) {
+    if (!map || !focusTarget) {
       return;
     }
-    const [lat, lon] = center;
-    const current = map.getCenter();
-    const moved =
-      Math.abs(current.lat - lat) > 0.0005 ||
-      Math.abs(current.lng - lon) > 0.0005 ||
-      map.getZoom() !== zoom;
-    if (moved) {
-      map.setView([lat, lon], zoom, { animate: true });
+    const targetZoom = typeof focusTarget.zoom === "number" ? focusTarget.zoom : Math.max(map.getZoom(), 15);
+    map.flyTo([focusTarget.lat, focusTarget.lon], targetZoom, { duration: 0.45 });
+  }, [focusTarget]);
+
+  useEffect(() => {
+    const layer = stopsLayerRef.current;
+    if (!layer) {
+      return;
     }
-  }, [center, zoom]);
+    layer.clearLayers();
+
+    stops.forEach((stop) => {
+      const isSelected = stop.stop_id === selectedStopId;
+      const marker = L.circleMarker([stop.stop_lat, stop.stop_lon], {
+        radius: isSelected ? 9 : 6,
+        color: isSelected ? "#1D4ED8" : "#FFFFFF",
+        weight: isSelected ? 3 : 2,
+        fillColor: isSelected ? "#F59E0B" : "#2563EB",
+        fillOpacity: 0.95,
+      });
+
+      const label = getLocalizedStopName(stop, lang);
+      const codeSuffix = stop.stop_code ? ` (${stop.stop_code})` : "";
+      marker.bindTooltip(`${label}${codeSuffix}`, {
+        direction: "top",
+        offset: [0, -8],
+      });
+
+      marker.on("click", () => {
+        if (selectStopCallbackRef.current) {
+          selectStopCallbackRef.current(stop);
+        }
+      });
+
+      marker.addTo(layer);
+    });
+  }, [stops, selectedStopId, lang]);
 
   return (
     <div

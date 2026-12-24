@@ -411,3 +411,19 @@
 ### Next Steps (For Next Session)
 1. Commit Day 6 — Commit 11 changes: `feat(ui): build mobile-first Leaflet OpenStreetMap shell and responsive panel`.
 2. Execute **Day 6 — Commit 12**: Implement `useViewportStops` hook with `300ms` debounce, `AbortController` cancellation, `min_stop_zoom` zoom prompt, and interactive stop markers.
+
+---
+
+## Session 12 — 2026-12-24 (Day 6 — Commit 12: Debounced Viewport Stop Loading & Interactive Markers)
+
+### Summary & Decisions
+- Added `frontend/src/services/api.js` with shared `requestJson`, `fetchHealth`, `fetchConfig`, `fetchViewportStops`, and bilingual localization helpers.
+- Added `frontend/src/hooks/useDebounce.js` and `frontend/src/hooks/useViewportStops.js` (`300ms` debounce, `AbortController` cancellation, `min_stop_zoom` client guard, `max_viewport_stops` cap).
+- Updated `MapCanvas.jsx` with dedicated `stopsLayerRef` rendering interactive `L.circleMarker` stop markers with tooltips, selection highlight, and smooth `flyTo`.
+- Wired zoom-in prompt pill, truncation badge, and stop selection state into `App.jsx`.
+
+### Verification Results
+- `npm run build` exited `0` cleanly.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 6 — Commit 12:** Implement `useViewportStops` hook with `300ms` debounce, `AbortController`, zoom prompt, and interactive stop markers.
