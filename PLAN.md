@@ -39,7 +39,7 @@
 ### Day 5 — A-to-B Routing Engine (0 & 1 Transfer)
 - [x] **Commit 9:** Implement 0-transfer (direct trip) A-to-B route search service and expose `GET /api/plan` with input validation and deterministic ranking.
   - **Commit Message:** `feat(routing): implement 0-transfer direct trip planner and /api/plan endpoint`
-- [ ] **Commit 10:** Extend routing engine to 1-transfer BFS/Dijkstra supporting same-stop transfers and nearby walking transfers (up to 400m Haversine + 2 min buffer).
+- [x] **Commit 10:** Extend routing engine to 1-transfer BFS/Dijkstra supporting same-stop transfers and nearby walking transfers (up to 400m Haversine + 2 min buffer).
   - **Commit Message:** `feat(routing): add 1-transfer BFS/Dijkstra routing with walking transfer support`
 
 ---

@@ -344,3 +344,34 @@
 ### Next Steps (For Next Session)
 1. Commit Day 5 — Commit 9 changes: `feat(routing): implement 0-transfer direct trip planner and /api/plan endpoint`.
 2. Execute **Day 5 — Commit 10**: Extend routing engine to 1-transfer BFS/Dijkstra supporting same-stop transfers and nearby walking transfers (up to 400m Haversine + 2 min buffer).
+
+---
+
+## Session 10 — 2026-12-24 (Day 5 — Commit 10: 1-Transfer BFS/Dijkstra Routing with Walking Transfers)
+
+### Summary & Decisions
+- Completed **Phase 2: Backend Development** by extending `backend/app/services/routing.py` to support 1-transfer itineraries matching `openspec/specs/routing-engine.md` §2.4 and Assumption A4:
+  - Added `haversine_meters` and constants `MAX_WALK_METERS = 400.0`, `WALK_SPEED_MPS = 1.2`, `MIN_TRANSFER_BUFFER_SECONDS = 120`.
+  - Implemented `find_one_transfer_itineraries`:
+    - Expands Leg 1 from `origin` and prunes to earliest arrival per `(intermediate_stop, route_id_1)`.
+    - Generates same-stop transfer edges (`0m` walk + `2 min` buffer) and nearby walking transfer edges (`<= 400m` Haversine, `ceil(dist / 1.2)` walk time + `2 min` buffer).
+    - Completes Leg 2 on distinct routes (`route_id_2 != route_id_1`) and deduplicates by `(route_id_1, route_id_2)` keeping earliest arrival and shortest walk.
+  - Updated `plan_trip` to merge 0-transfer and 1-transfer candidates and sort deterministically by `(arrival_seconds, transfers, total_minutes, departure_time, tie_key)`.
+
+### Files Created & Modified
+- Modified:
+  - `backend/app/services/routing.py`
+  - `PLAN.md` (checked off Day 5 — Commit 10)
+  - `openspec/changes/001-mvp-foundation/tasks.md` (checked off 1-transfer routing task)
+  - `CONTEXT.md` (this Session 10 log)
+
+### Verification Results
+- Same-stop 1-transfer (`S_HOLON_MALL -> S_TLV_SAVIDOR`, `08:00`, `2026-12-24`): `08:00:00 -> 08:31:00` via `189 -> 1` transferring at `S_HOLON_JUNCTION` with `>= 120s` buffer.
+- Walking 1-transfer (`S_RISHON_CBS -> S_TLV_DIZENGOFF`, `08:00`, `2026-12-24`): `08:06:20 -> 08:51:00` via `173 -> walk (S_HOLON_SOKOLOV -> S_HOLON_SOKOLOV_NEAR, 192m, 3min) -> 74`.
+- Direct routes remain ranked first when available (`transfers=0`); Saturday empty result, `400`, and `404` checks passed.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 5 — Commit 10:** Extend routing engine to 1-transfer BFS/Dijkstra with same-stop and 400m walking transfers.
+
+### Next Steps (For Next Session)
+1. Start **Phase 3 — Day 6 — Commit 11**: Build responsive mobile-first app shell (`100dvh` Leaflet + OpenStreetMap canvas, floating header container, collapsible bottom sheet / desktop side panel).
