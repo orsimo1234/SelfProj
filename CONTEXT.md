@@ -304,3 +304,43 @@
 
 ### Next Steps (For Next Session)
 1. Execute **Day 5 — Commit 9**: Implement 0-transfer direct trip search service (`backend/app/services/routing.py`) and expose `GET /api/plan`.
+
+---
+
+## Session 9 — 2026-12-24 (Day 5 — Commit 9: 0-Transfer Direct Trip Planner & `/api/plan` Endpoint)
+
+### Summary & Decisions
+- Implemented 0-transfer (direct trip) A-to-B routing matching `openspec/specs/routing-engine.md` §2.1–§2.3 & §3 and `openspec/specs/transit-api.md` §3.7:
+  - Created `backend/app/services/routing.py` (exported in `backend/app/services/__init__.py`):
+    - Domain errors: `SameOriginDestinationError` and `InvalidRoutingTimeError`.
+    - Strict parsers: `parse_departure_time` (`HH:MM` or `HH:MM:SS`, `00:00–23:59`) and `parse_service_date` (`YYYY-MM-DD`).
+    - `find_direct_itineraries` performs a parameterized `stop_times` self-join filtered by active calendar `service_id`s and `st_dest.stop_sequence > st_orig.stop_sequence`, returning `(arr_sec, trip_id, Itinerary)` tuples ready to merge with Commit 10's 1-transfer candidates.
+    - `plan_trip` validates stops, sorts deterministically by `(arrival_seconds, transfers, total_minutes, departure_time, trip_id)`, and returns top 5 itineraries.
+  - Created `backend/app/routers/plan.py` (`GET /api/plan`, mapping same-origin/invalid time/date to `400`, unknown stops to `404`, and missing DB to `503`).
+  - Exported `plan_router` in `backend/app/routers/__init__.py` and registered it in `backend/app/main.py`.
+
+### Files Created & Modified
+- Created:
+  - `backend/app/services/routing.py`
+  - `backend/app/routers/plan.py`
+- Modified:
+  - `backend/app/services/__init__.py`
+  - `backend/app/routers/__init__.py`
+  - `backend/app/main.py` (registered `plan_router`)
+  - `PLAN.md` (checked off Day 5 — Commit 9)
+  - `openspec/changes/001-mvp-foundation/tasks.md` (checked off 0-transfer routing task)
+  - `CONTEXT.md` (this Session 9 log)
+
+### Verification Results
+- `S_HOLON_MALL -> S_TLV_CARMELIT` (`08:15`, `2026-12-24`): `200`, 5 direct itineraries (`transfers=0`), first `08:20:00 -> 08:47:00` (`total_minutes=32`, line `189`, `stops_count=5`), sorted by `arrival_time ASC`.
+- `S_HOLON_MALL -> S_HOLON_JUNCTION` (`08:00`, `2026-12-24`): returned both lines `189` and `173` ranked deterministically.
+- Saturday calendar (`S_HOLON_MALL -> S_TLV_AZRIELI`, `2026-12-26`) and transfer-only pair (`S_HOLON_MALL -> S_TLV_SAVIDOR`, `2026-12-24`): `200` with `itineraries=[]`.
+- Errors verified: same origin/dest -> `400`, invalid `departure_time` (`25:99`, `24:00`, `abc`, `12:60`) -> `400`, invalid `date` (`2026-13-40`) -> `400`, unknown origin/dest -> `404`.
+- Regressions across `/api/health`, `/api/stops`, `/api/search`, `/api/routes/R189`, and `/api/stops/S_HOLON_MALL/arrivals` all returned `200`.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 5 — Commit 9:** Implement 0-transfer (direct trip) A-to-B route search service and expose `GET /api/plan`.
+
+### Next Steps (For Next Session)
+1. Commit Day 5 — Commit 9 changes: `feat(routing): implement 0-transfer direct trip planner and /api/plan endpoint`.
+2. Execute **Day 5 — Commit 10**: Extend routing engine to 1-transfer BFS/Dijkstra supporting same-stop transfers and nearby walking transfers (up to 400m Haversine + 2 min buffer).
