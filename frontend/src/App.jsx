@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, MapPin, Server, ZoomIn } from "lucide-react";
 import ArrivalsBoard from "./components/ArrivalsBoard";
+import FavoritesAndRecents from "./components/FavoritesAndRecents";
 import FloatingHeader from "./components/FloatingHeader";
 import MapCanvas from "./components/MapCanvas";
 import ResponsivePanel from "./components/ResponsivePanel";
 import RouteDetailView from "./components/RouteDetailView";
 import RoutePlanner from "./components/RoutePlanner";
 import { APP_CONFIG } from "./config";
+import {
+  FAVORITES_STORAGE_KEY,
+  MAX_RECENT_SEARCHES,
+  RECENTS_STORAGE_KEY,
+  useLocalStorage,
+} from "./hooks/useLocalStorage";
 import { useViewportStops } from "./hooks/useViewportStops";
 import { fetchConfig, fetchHealth, fetchRouteDetail } from "./services/api";
 
@@ -72,6 +79,13 @@ const COPY = {
     durationMin: "{n} דק'",
     walkLeg: "הליכה {m} מ' (~{n} דק')",
     stopsLegCount: "{n} תחנות",
+    favoritesTitle: "תחנות מועדפות",
+    favoritesEmpty: "לחצו על סמל הכוכב בתחנה כדי לשמור אותה כאן לגישה מהירה.",
+    addFavorite: "הוסף למועדפים",
+    removeFavorite: "הסר ממועדפים",
+    recentsTitle: "חיפושים אחרונים",
+    recentsEmpty: "תחנות וקווים שבחרתם יופיעו כאן.",
+    clearRecents: "נקה",
   },
   en: {
     title: "Moovit Lite",
@@ -134,6 +148,13 @@ const COPY = {
     durationMin: "{n} min",
     walkLeg: "Walk {m}m (~{n} min)",
     stopsLegCount: "{n} stops",
+    favoritesTitle: "Favorite Stops",
+    favoritesEmpty: "Tap the star on any stop to keep it here for 1-tap access.",
+    addFavorite: "Add to favorites",
+    removeFavorite: "Remove from favorites",
+    recentsTitle: "Recent Searches",
+    recentsEmpty: "Stops and lines you select will appear here.",
+    clearRecents: "Clear",
   },
 };
 
@@ -157,6 +178,8 @@ export default function App() {
   const [panelExpanded, setPanelExpanded] = useState(false);
   const [health, setHealth] = useState(null);
   const [hasError, setHasError] = useState(false);
+  const [favorites, setFavorites] = useLocalStorage(FAVORITES_STORAGE_KEY, []);
+  const [recents, setRecents] = useLocalStorage(RECENTS_STORAGE_KEY, []);
 
   const labels = COPY[lang] || COPY.he;
   const isConnected = Boolean(health && health.status === "ok");
@@ -249,20 +272,57 @@ export default function App() {
     setViewport(nextViewport);
   }, []);
 
-  const handleSelectStop = useCallback((stop) => {
-    setSelectedStop(stop);
-    setSelectedRouteId(null);
-    setPlannerOpen(false);
-    setFocusTarget({ lat: stop.stop_lat, lon: stop.stop_lon, zoom: 15, ts: Date.now() });
-    setPanelExpanded(true);
-  }, []);
+  const pushRecent = useCallback(
+    (type, id, item) => {
+      setRecents((prev) => {
+        const current = Array.isArray(prev) ? prev : [];
+        const filtered = current.filter((entry) => !(entry.type === type && entry.id === id));
+        return [{ type, id, item }, ...filtered].slice(0, MAX_RECENT_SEARCHES);
+      });
+    },
+    [setRecents]
+  );
 
-  const handleSelectRoute = useCallback((route) => {
-    setSelectedRouteId(route.route_id);
-    setSelectedStop(null);
-    setPlannerOpen(false);
-    setPanelExpanded(true);
-  }, []);
+  const toggleFavorite = useCallback(
+    (stop) => {
+      setFavorites((prev) => {
+        const current = Array.isArray(prev) ? prev : [];
+        const exists = current.some((item) => item.stop_id === stop.stop_id);
+        if (exists) {
+          return current.filter((item) => item.stop_id !== stop.stop_id);
+        }
+        return [stop, ...current];
+      });
+    },
+    [setFavorites]
+  );
+
+  const handleSelectStop = useCallback(
+    (stop, { trackRecent = false } = {}) => {
+      setSelectedStop(stop);
+      setSelectedRouteId(null);
+      setPlannerOpen(false);
+      setFocusTarget({ lat: stop.stop_lat, lon: stop.stop_lon, zoom: 15, ts: Date.now() });
+      setPanelExpanded(true);
+      if (trackRecent) {
+        pushRecent("stop", stop.stop_id, stop);
+      }
+    },
+    [pushRecent]
+  );
+
+  const handleSelectRoute = useCallback(
+    (route, { trackRecent = false } = {}) => {
+      setSelectedRouteId(route.route_id);
+      setSelectedStop(null);
+      setPlannerOpen(false);
+      setPanelExpanded(true);
+      if (trackRecent) {
+        pushRecent("route", route.route_id, route);
+      }
+    },
+    [pushRecent]
+  );
 
   const handleSelectRouteById = useCallback((routeId) => {
     setSelectedRouteId(routeId);
@@ -302,8 +362,8 @@ export default function App() {
         onToggleLang={() => setLang((prev) => (prev === "he" ? "en" : "he"))}
         onToggleDataMode={() => setDataMode((prev) => (prev === "static" ? "live" : "static"))}
         onOpenPlanner={() => handleOpenPlanner(selectedStop)}
-        onSelectStop={handleSelectStop}
-        onSelectRoute={handleSelectRoute}
+        onSelectStop={(stop) => handleSelectStop(stop, { trackRecent: true })}
+        onSelectRoute={(route) => handleSelectRoute(route, { trackRecent: true })}
       />
 
       {(zoomTooLow || truncated || stopsError) && (
@@ -349,6 +409,8 @@ export default function App() {
             lang={lang}
             labels={labels}
             dataMode={dataMode}
+            isFavorite={favorites.some((item) => item.stop_id === selectedStop.stop_id)}
+            onToggleFavorite={toggleFavorite}
             onPlanFromStop={handleOpenPlanner}
             onSelectRouteById={handleSelectRouteById}
             onBack={() => setSelectedStop(null)}
@@ -398,10 +460,16 @@ export default function App() {
               </span>
             </div>
 
-            <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/80 p-3.5">
-              <p className="text-sm font-semibold text-slate-800">{labels.shellReadyTitle}</p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">{labels.shellReadyBody}</p>
-            </div>
+            <FavoritesAndRecents
+              favorites={favorites}
+              recents={recents}
+              lang={lang}
+              labels={labels}
+              onSelectStop={handleSelectStop}
+              onSelectRoute={handleSelectRoute}
+              onRemoveFavorite={toggleFavorite}
+              onClearRecents={() => setRecents([])}
+            />
           </div>
         )}
       </ResponsivePanel>

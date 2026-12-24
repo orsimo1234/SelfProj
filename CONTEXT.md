@@ -474,3 +474,24 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 8 — Commit 15:** Implement `RoutePlanner` view for 0- and 1-transfer itineraries.
+
+---
+
+## Session 16 — 2026-12-24 (Day 8 — Commit 16: `localStorage` Persistence for Favorites & Recents)
+
+### Summary & Decisions
+- Completed **Phase 3: UI / Frontend Development** (all Commits 11–16):
+  - Created `frontend/src/hooks/useLocalStorage.js` with resilient JSON read/write and versioned keys (`moovit_lite_favorites_v1`, `moovit_lite_recents_v1`, `MAX_RECENT_SEARCHES = 8`) per OpenSpec Assumption A6.
+  - Created `frontend/src/components/FavoritesAndRecents.jsx` displaying 1-tap Favorite Stops (with unstar) and deduplicated Recent Searches (stops & lines, with clear action) in the default panel view.
+  - Wired `favorites` (`toggleFavorite`) into `ArrivalsBoard` and `recents` (`pushRecent`) into `SearchBar` selection handlers in `App.jsx`.
+  - Restarted the live FastAPI backend daemon on port `8001` so all Phase 2 endpoints are active alongside the Vite dev server on `http://127.0.0.1:5174`.
+
+### Verification Results
+- `npm run build` exited `0` cleanly.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 8 — Commit 16:** Persist favorite stops and recent search history in `localStorage`.
+
+### Next Steps (For Next Session)
+1. Commit Day 8 — Commit 16 changes: `feat(ui): persist favorite stops and recent search history in localStorage`.
+2. Start **Phase 4 — Day 9 — Commit 17**: Implement `LiveStrideProvider` (`httpx` async client with 3s timeout) querying Open Bus Stride API and automatic graceful fallback to `StaticSQLiteProvider` in `ProviderManager`.

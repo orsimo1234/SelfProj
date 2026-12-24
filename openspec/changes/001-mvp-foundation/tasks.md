@@ -22,7 +22,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 - [x] Implement floating search bar & responsive bottom sheet / side panel
 - [x] Implement arrivals board & route polyline rendering
 - [x] Implement A-to-B route planner UI
-- [ ] Implement persisted favorites & recent search history
+- [x] Implement persisted favorites & recent search history
 
 ## Phase 4: Integration (Dual-Mode Live API & Bilingual i18n)
 - [ ] Implement `LiveStrideProvider` + timeout + automatic Static fallback
