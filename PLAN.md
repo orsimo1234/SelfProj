@@ -59,7 +59,7 @@
   - **Commit Message:** `feat(ui): add stop arrivals board and map route polyline overlay`
 
 ### Day 8 — A-to-B Planner UI & Local Persistence
-- [ ] **Commit 15:** Implement `RoutePlanner` view (origin/destination pickers, swap button, departure time selector, 0/1-transfer itinerary cards with walk & transit legs).
+- [x] **Commit 15:** Implement `RoutePlanner` view (origin/destination pickers, swap button, departure time selector, 0/1-transfer itinerary cards with walk & transit legs).
   - **Commit Message:** `feat(ui): build A-to-B route planner view for 0 and 1 transfer trips`
 - [ ] **Commit 16:** Implement `localStorage` persistence for Favorite Stops (star/unstar) and Recent Search History (deduplicated, capped at 8) with quick-access list.
   - **Commit Message:** `feat(ui): persist favorite stops and recent search history in localStorage`

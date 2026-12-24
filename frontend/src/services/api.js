@@ -61,6 +61,23 @@ export function fetchRouteDetail(routeId, signal) {
   return requestJson(`/api/routes/${encodeURIComponent(routeId)}`, { signal });
 }
 
+export function fetchTripPlan(
+  { originStopId, destinationStopId, departureTime, date },
+  signal
+) {
+  const params = new URLSearchParams({
+    origin_stop_id: originStopId,
+    destination_stop_id: destinationStopId,
+  });
+  if (departureTime) {
+    params.set("departure_time", departureTime);
+  }
+  if (date) {
+    params.set("date", date);
+  }
+  return requestJson(`/api/plan?${params.toString()}`, { signal });
+}
+
 export function getLocalizedStopName(stop, lang) {
   if (!stop) {
     return "";

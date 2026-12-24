@@ -5,6 +5,7 @@ import FloatingHeader from "./components/FloatingHeader";
 import MapCanvas from "./components/MapCanvas";
 import ResponsivePanel from "./components/ResponsivePanel";
 import RouteDetailView from "./components/RouteDetailView";
+import RoutePlanner from "./components/RoutePlanner";
 import { APP_CONFIG } from "./config";
 import { useViewportStops } from "./hooks/useViewportStops";
 import { fetchConfig, fetchHealth, fetchRouteDetail } from "./services/api";
@@ -52,6 +53,25 @@ const COPY = {
     loadingRoute: "טוען מסלול קו...",
     routeError: "שגיאה בטעינת הקו",
     directionLabel: "כיוון",
+    plannerTitle: "תכנון מסלול A→B",
+    originLabel: "מוצא",
+    originPlaceholder: "בחרו תחנת מוצא...",
+    destinationLabel: "יעד",
+    destinationPlaceholder: "בחרו תחנת יעד...",
+    useSelectedStop: "השתמש בתחנה הנבחרת",
+    swapStops: "החלף מוצא ויעד",
+    departureTimeLabel: "שעת יציאה",
+    serviceDateLabel: "תאריך",
+    findRoutes: "חפש מסלולים",
+    plannerSelectBoth: "נא לבחור תחנת מוצא ותחנת יעד",
+    plannerSameStop: "תחנת המוצא והיעד חייבות להיות שונות",
+    plannerError: "שגיאה בתכנון המסלול",
+    plannerNoResults: "לא נמצאו מסלולים מתאימים (0 או 1 החלפות)",
+    directTrip: "ישיר",
+    oneTransfer: "החלפה אחת",
+    durationMin: "{n} דק'",
+    walkLeg: "הליכה {m} מ' (~{n} דק')",
+    stopsLegCount: "{n} תחנות",
   },
   en: {
     title: "Moovit Lite",
@@ -95,6 +115,25 @@ const COPY = {
     loadingRoute: "Loading route...",
     routeError: "Failed to load route",
     directionLabel: "Direction",
+    plannerTitle: "A→B Route Planner",
+    originLabel: "Origin",
+    originPlaceholder: "Pick origin stop...",
+    destinationLabel: "Destination",
+    destinationPlaceholder: "Pick destination stop...",
+    useSelectedStop: "Use selected stop",
+    swapStops: "Swap origin and destination",
+    departureTimeLabel: "Departure time",
+    serviceDateLabel: "Date",
+    findRoutes: "Find routes",
+    plannerSelectBoth: "Please select both origin and destination stops",
+    plannerSameStop: "Origin and destination must be different",
+    plannerError: "Failed to plan trip",
+    plannerNoResults: "No 0- or 1-transfer itineraries found",
+    directTrip: "Direct",
+    oneTransfer: "1 transfer",
+    durationMin: "{n} min",
+    walkLeg: "Walk {m}m (~{n} min)",
+    stopsLegCount: "{n} stops",
   },
 };
 
@@ -107,6 +146,8 @@ export default function App() {
   const [viewport, setViewport] = useState(null);
   const [selectedStop, setSelectedStop] = useState(null);
   const [selectedRouteId, setSelectedRouteId] = useState(null);
+  const [plannerOpen, setPlannerOpen] = useState(false);
+  const [plannerOrigin, setPlannerOrigin] = useState(null);
   const [activeRoute, setActiveRoute] = useState(null);
   const [activeDirectionIndex, setActiveDirectionIndex] = useState(0);
   const [routeLoading, setRouteLoading] = useState(false);
@@ -211,6 +252,7 @@ export default function App() {
   const handleSelectStop = useCallback((stop) => {
     setSelectedStop(stop);
     setSelectedRouteId(null);
+    setPlannerOpen(false);
     setFocusTarget({ lat: stop.stop_lat, lon: stop.stop_lon, zoom: 15, ts: Date.now() });
     setPanelExpanded(true);
   }, []);
@@ -218,12 +260,23 @@ export default function App() {
   const handleSelectRoute = useCallback((route) => {
     setSelectedRouteId(route.route_id);
     setSelectedStop(null);
+    setPlannerOpen(false);
     setPanelExpanded(true);
   }, []);
 
   const handleSelectRouteById = useCallback((routeId) => {
     setSelectedRouteId(routeId);
     setSelectedStop(null);
+    setPlannerOpen(false);
+    setPanelExpanded(true);
+  }, []);
+
+  const handleOpenPlanner = useCallback((originStop = null) => {
+    if (originStop) {
+      setPlannerOrigin(originStop);
+    }
+    setPlannerOpen(true);
+    setSelectedRouteId(null);
     setPanelExpanded(true);
   }, []);
 
@@ -248,7 +301,7 @@ export default function App() {
         dataMode={dataMode}
         onToggleLang={() => setLang((prev) => (prev === "he" ? "en" : "he"))}
         onToggleDataMode={() => setDataMode((prev) => (prev === "static" ? "live" : "static"))}
-        onOpenPlanner={() => setPanelExpanded(true)}
+        onOpenPlanner={() => handleOpenPlanner(selectedStop)}
         onSelectStop={handleSelectStop}
         onSelectRoute={handleSelectRoute}
       />
@@ -281,12 +334,22 @@ export default function App() {
         expanded={panelExpanded}
         onToggleExpand={() => setPanelExpanded((prev) => !prev)}
       >
-        {selectedStop ? (
+        {plannerOpen ? (
+          <RoutePlanner
+            initialOrigin={plannerOrigin}
+            selectedStopFallback={selectedStop}
+            lang={lang}
+            labels={labels}
+            onSelectRouteById={handleSelectRouteById}
+            onBack={() => setPlannerOpen(false)}
+          />
+        ) : selectedStop ? (
           <ArrivalsBoard
             stop={selectedStop}
             lang={lang}
             labels={labels}
             dataMode={dataMode}
+            onPlanFromStop={handleOpenPlanner}
             onSelectRouteById={handleSelectRouteById}
             onBack={() => setSelectedStop(null)}
           />

@@ -459,3 +459,18 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 7 — Commit 14:** Implement `ArrivalsBoard` and map route polyline overlay.
+
+---
+
+## Session 15 — 2026-12-24 (Day 8 — Commit 15: A-to-B Route Planner View)
+
+### Summary & Decisions
+- Added `fetchTripPlan` to `frontend/src/services/api.js`.
+- Created `frontend/src/components/RoutePlanner.jsx` with origin/destination stop autocomplete pickers, "Use selected stop" shortcut, Swap button, departure time/date inputs, `GET /api/plan` integration, loading/error/empty states, and ranked 0/1-transfer itinerary cards showing transit and walking legs.
+- Wired `plannerOpen` and `plannerOrigin` into `App.jsx` from both `FloatingHeader` and `ArrivalsBoard`.
+
+### Verification Results
+- `npm run build` exited `0` cleanly.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 8 — Commit 15:** Implement `RoutePlanner` view for 0- and 1-transfer itineraries.
