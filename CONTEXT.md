@@ -271,3 +271,36 @@
 ### Next Steps (For Next Session)
 1. Commit Day 4 — Commit 7 changes: `feat(api): implement route detail and polyline geometry endpoint`.
 2. Execute **Day 4 — Commit 8**: Implement `StaticSQLiteProvider` and `GET /api/stops/{stop_id}/arrivals` handling active weekday/weekend `calendar` rules and after-midnight (`00:00–03:59` querying previous day's `>= 24:00:00` trips).
+
+---
+
+## Session 8 — 2026-12-24 (Day 4 — Commit 8: StaticSQLiteProvider & Stop Arrivals Endpoint)
+
+### Summary & Decisions
+- Completed **Day 4** by implementing `StaticSQLiteProvider` and `GET /api/stops/{stop_id}/arrivals` matching `openspec/specs/transit-api.md` §2 & §3.5 and `openspec/specs/data-ingestion.md` §3:
+  - Created `backend/app/providers/static_sqlite.py` (exported in `backend/app/providers/__init__.py`) conforming to `TransitDataProvider`.
+  - Handles Israeli weekday/Friday/Saturday calendars via `get_active_service_ids`.
+  - Between `00:00` and `03:59` (`is_after_midnight_window`), queries both previous service day trips (`departure_seconds >= current_seconds + 86400`) and current day trips, normalizing `minutes_until` accurately before sorting and slicing to `limit`.
+  - Added `GET /api/stops/{stop_id}/arrivals` to `backend/app/routers/stops.py` using FastAPI dependency `get_provider_manager()`, supporting `mode` (`static`/`live`), optional ISO datetime override `at`, and `limit` (`1..50`). Maps `StopNotFoundError` to `404`, invalid `at` to `422`, and `DatabaseNotInitializedError` to `503`.
+
+### Files Created & Modified
+- Created:
+  - `backend/app/providers/static_sqlite.py`
+- Modified:
+  - `backend/app/providers/__init__.py`
+  - `backend/app/routers/stops.py`
+  - `PLAN.md` (checked off Day 4 — Commit 8)
+  - `openspec/changes/001-mvp-foundation/tasks.md` (checked off `StaticSQLiteProvider` task)
+  - `CONTEXT.md` (this Session 8 log)
+
+### Verification Results
+- `StaticSQLiteProvider` satisfies `isinstance(..., TransitDataProvider)`.
+- Verified weekday daytime (`2026-12-24T08:00:00`), Friday afternoon (`2026-12-25T16:00:00` showing night lines only), Saturday morning (`2026-12-26T09:30:00` -> `189` at `10:00:00`, 30m), and after-midnight (`2026-12-25T00:15:00` -> `24:45:00` 30m, `25:15:00` 60m, `25:45:00` 90m before Friday `06:00:00` 345m).
+- Verified `mode=live` degrades gracefully (`data_source="fallback"`, `requested_mode="live"`, `fallback_reason="live_provider_not_configured"`), unknown stops return `404` in both modes, and invalid `at` returns `422`.
+- `EXPLAIN QUERY PLAN` confirmed `SEARCH st USING INDEX idx_stop_times_stop_dep (stop_id=? AND departure_seconds>?)`.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 4 — Commit 8:** Implement `StaticSQLiteProvider` and `GET /api/stops/{stop_id}/arrivals` with calendar and after-midnight support.
+
+### Next Steps (For Next Session)
+1. Execute **Day 5 — Commit 9**: Implement 0-transfer direct trip search service (`backend/app/services/routing.py`) and expose `GET /api/plan`.

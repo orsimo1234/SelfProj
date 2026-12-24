@@ -7,11 +7,13 @@ from app.providers.base import (
     TransitDataProvider,
 )
 from app.providers.manager import ProviderManager
+from app.providers.static_sqlite import StaticSQLiteProvider
 
 __all__ = [
     "LiveDataUnavailableError",
     "ProviderError",
     "ProviderManager",
+    "StaticSQLiteProvider",
     "StopNotFoundError",
     "TransitDataProvider",
 ]

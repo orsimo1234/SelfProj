@@ -33,7 +33,7 @@
 ### Day 4 — Route Polylines & Static Scheduled Arrivals
 - [x] **Commit 7:** Implement `GET /api/routes/{route_id}` returning route metadata, ordered stops by direction, and polyline coordinates from `shapes` (with stop-sequence fallback).
   - **Commit Message:** `feat(api): implement route detail and polyline geometry endpoint`
-- [ ] **Commit 8:** Implement `StaticSQLiteProvider` and `GET /api/stops/{stop_id}/arrivals` handling active weekday/weekend `calendar` rules and after-midnight (`00:00–03:59` querying previous day's `>= 24:00:00` trips).
+- [x] **Commit 8:** Implement `StaticSQLiteProvider` and `GET /api/stops/{stop_id}/arrivals` handling active weekday/weekend `calendar` rules and after-midnight (`00:00–03:59` querying previous day's `>= 24:00:00` trips).
   - **Commit Message:** `feat(arrivals): implement StaticSQLiteProvider with calendar and after-midnight support`
 
 ### Day 5 — A-to-B Routing Engine (0 & 1 Transfer)
