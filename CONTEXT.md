@@ -82,3 +82,38 @@
 ### Next Steps (For Next Session)
 1. Commit Day 1 — Commit 2 changes: `chore(setup): initialize git, env templates, and backend/frontend skeletons`.
 2. Execute **Day 2 — Commit 3**: Implement `backend/app/db.py` with normalized SQLite schema (`stops`, `routes`, `calendar`, `trips`, `stop_times`, `shapes`), spatial/schedule indexes, and GTFS time helpers (`>= 24:00:00`).
+
+---
+
+## Session 3 — 2026-12-24 (Day 2 — Commit 3: SQLite Schema, Indexes & GTFS Time Helpers)
+
+### Summary & Decisions
+- Implemented `backend/app/db.py` matching `openspec/specs/data-ingestion.md` §2–§3:
+  - Normalized SQLite schema (`stops`, `routes`, `calendar`, `trips`, `stop_times`, `shapes`) with all 6 performance indexes (`idx_stops_lat_lon`, `idx_stops_code`, `idx_routes_short_name`, `idx_trips_route`, `idx_trips_service`, `idx_stop_times_stop_dep`).
+  - Connection helpers (`resolve_db_path`, `get_connection`, `db_session`, `init_db`) enabling `PRAGMA foreign_keys = ON` and explicitly closing connections in `finally` to avoid Windows file lock leaks.
+  - Calendar lookup helper (`get_active_service_ids`) using a static weekday allowlist and parameterized `start_date`/`end_date` filtering for the Israeli transit week.
+  - GTFS time helpers (`parse_gtfs_time_to_seconds`, `format_seconds_to_gtfs_time`, `is_after_midnight_window`, `datetime_to_service_seconds`, `compute_minutes_until`) supporting `>= 24:00:00` trips and strict input validation.
+- Updated `backend/app/main.py` so `GET /api/health` uses `db_session(db_file)` while keeping the `if not db_file.exists()` guard (`database: "not_initialized"`).
+
+### Files Created & Modified
+- Created:
+  - `backend/app/db.py`
+- Modified:
+  - `backend/app/main.py` (wired `GET /api/health` to `db_session`)
+  - `PLAN.md` (checked off Day 2 — Commit 3)
+  - `openspec/changes/001-mvp-foundation/tasks.md` (checked off SQLite schema / `db.py` task)
+  - `CONTEXT.md` (this Session 3 log)
+
+### Verification Results
+- Ran Python verification suite against a temporary SQLite database (no `.db` file left in `backend/data/`):
+  - All 6 tables and 6 indexes created accurately; `PRAGMA foreign_keys = 1` enforced (`IntegrityError` raised on invalid FK); `init_db(..., reset=True)` cleanly cleared tables.
+  - `get_active_service_ids` returned exact active services for Sunday, Thursday, Friday, Saturday, and out-of-range dates.
+  - All GTFS time helpers verified (`08:30:00`, `8:05:09`, `24:00:00`, `24:30:00`, `25:15:00`, malformed inputs rejected, after-midnight window `00:00–03:59`, `compute_minutes_until` previous-day normalization).
+  - FastAPI `TestClient` verified `/api/health` returns `"not_initialized"` when DB is absent and `"connected"` with `stops_count: 1` when pointed at the seeded temp DB.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 2 — Commit 3:** Implement `backend/app/db.py` with normalized SQLite schema, spatial/schedule indexes, and GTFS time helpers (`>= 24:00:00`).
+
+### Next Steps (For Next Session)
+1. Commit Day 2 — Commit 3 changes: `feat(db): create SQLite schema with spatial/schedule indexes and GTFS time helpers`.
+2. Execute **Day 2 — Commit 4**: Implement deterministic `backend/scripts/seed_db.py` (bilingual Holon/Rishon LeZion/Tel Aviv dataset with after-midnight & weekend trips) and standalone `backend/scripts/trim_gtfs.py` for Israeli MoT GTFS (`data.gov.il`).

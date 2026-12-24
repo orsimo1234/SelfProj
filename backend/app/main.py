@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from app.config import settings
+from app.db import db_session
 
 
 class HealthResponse(BaseModel):
@@ -48,7 +49,7 @@ def get_health() -> HealthResponse:
         return HealthResponse(status="ok", database="not_initialized", stops_count=0)
 
     try:
-        with sqlite3.connect(db_file) as conn:
+        with db_session(db_file) as conn:
             cursor = conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE type = ? AND name = ?",
                 ("table", "stops"),

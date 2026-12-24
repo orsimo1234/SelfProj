@@ -5,7 +5,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 ## Phase 1: Project Initialization, Environment Setup, OpenSpec & Core Docs
 - [x] Create `AGENT.md`, `openspec/` structure, `PLAN.md`, and `CONTEXT.md`
 - [x] Initialize Git, `.gitignore`, `.env.example`, and backend/frontend skeletons
-- [ ] Implement SQLite schema, indexes, and `db.py`
+- [x] Implement SQLite schema, indexes, and `db.py`
 - [ ] Implement `seed_db.py` and standalone `trim_gtfs.py`
 
 ## Phase 2: Backend Development
