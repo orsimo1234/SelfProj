@@ -117,3 +117,43 @@
 ### Next Steps (For Next Session)
 1. Commit Day 2 — Commit 3 changes: `feat(db): create SQLite schema with spatial/schedule indexes and GTFS time helpers`.
 2. Execute **Day 2 — Commit 4**: Implement deterministic `backend/scripts/seed_db.py` (bilingual Holon/Rishon LeZion/Tel Aviv dataset with after-midnight & weekend trips) and standalone `backend/scripts/trim_gtfs.py` for Israeli MoT GTFS (`data.gov.il`).
+
+---
+
+## Session 4 — 2026-12-24 (Day 2 — Commit 4: Seed Dataset Loader & Standalone GTFS Trimmer)
+
+### Summary & Decisions
+- Created `backend/scripts/__init__.py` and `backend/scripts/seed_db.py` providing a deterministic bilingual dataset for the Holon / Rishon LeZion / Tel Aviv corridor (runnable via `python -m scripts.seed_db` or `python scripts/seed_db.py`):
+  - **14 bilingual stops** (including `S_HOLON_SOKOLOV` and `S_HOLON_SOKOLOV_NEAR` ~191.6m apart for `<400m` walking 1-transfer tests).
+  - **6 bilingual routes** (`R189` both directions, `R1`, `R173`, `R74`, `R204` intentionally with `shape_id=None` for stop-sequence polyline fallback, and night line `R489`).
+  - **4 calendars** (`SVC_WEEKDAY` Sun–Thu, `SVC_FRIDAY`, `SVC_SATURDAY`, `SVC_DAILY`, `20250101`–`20281231`).
+  - **322 trips / 1,766 stop_times / 60 shape points**, including explicit after-midnight departures (`24:10:00`, `24:45:00`, `25:15:00`, `25:45:00`).
+- Created standalone streaming `backend/scripts/trim_gtfs.py` matching `openspec/specs/data-ingestion.md` §4:
+  - Streams GTFS CSV files row-by-row (`utf-8-sig` for Israeli MoT UTF-8 BOM) from either an extracted directory or a `.zip` archive (including single nested directory inside zip).
+  - Enforces corridor bounding box (default `31.94–32.12`, `34.73–34.86`), filters trips with `< 2` corridor stops, preserves referential integrity across `routes`, `calendar` (plus graceful `calendar_dates.txt` `exception_type=1` synthesis), `trips`, `stop_times`, and optional `shapes`.
+  - Builds into a temp SQLite file, verifies `PRAGMA foreign_key_check`, restores durable journal/sync pragmas, and swaps atomically via `os.replace`.
+- Seeded local `backend/data/moovit_lite.db` (confirmed gitignored).
+
+### Files Created & Modified
+- Created:
+  - `backend/scripts/__init__.py`
+  - `backend/scripts/seed_db.py`
+  - `backend/scripts/trim_gtfs.py`
+- Modified:
+  - `PLAN.md` (checked off Day 2 — Commit 4)
+  - `openspec/changes/001-mvp-foundation/tasks.md` (checked off `seed_db.py` and `trim_gtfs.py` task)
+  - `CONTEXT.md` (this Session 4 log)
+
+### Verification Results
+- `python -m scripts.seed_db` populated `backend/data/moovit_lite.db` (`stops: 14`, `routes: 6`, `calendar: 4`, `trips: 322`, `stop_times: 1766`, `shapes: 60`).
+- Seeded DB checks passed: zero FK violations, 100% bilingual names, Sun–Thu/Fri/Sat calendar filtering, after-midnight times (`24:10:00`, `24:45:00`, `25:15:00`, `25:45:00`), `WALK_TRANSFER_DISTANCE_M=191.6`, and `R204` `shape_id IS NULL`.
+- `TestClient(app).get("/api/health")` returned `{"status": "ok", "database": "connected", "stops_count": 14}`.
+- `trim_gtfs.py` verified against both extracted directory and nested `.zip` archive with UTF-8 BOM, 1-stop trip filtering, `24:30:00` time preservation, `calendar_dates.txt`-only service synthesis, zero FK violations, and CLI execution.
+- `git check-ignore` confirmed `backend/data/moovit_lite.db` is ignored by `.gitignore`.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 2 — Commit 4:** Implement deterministic `seed_db.py` and standalone `trim_gtfs.py`.
+
+### Next Steps (For Next Session)
+1. Commit Day 2 — Commit 4 changes: `feat(gtfs): add seed dataset loader and standalone Israeli MoT GTFS trimmer`.
+2. Start **Phase 2 — Day 3 — Commit 5**: Define Pydantic domain/response models (`backend/app/models/`) and `TransitDataProvider` Strategy interface + `ProviderManager` (`backend/app/providers/base.py`, `manager.py`).

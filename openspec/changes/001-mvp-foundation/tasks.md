@@ -6,7 +6,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 - [x] Create `AGENT.md`, `openspec/` structure, `PLAN.md`, and `CONTEXT.md`
 - [x] Initialize Git, `.gitignore`, `.env.example`, and backend/frontend skeletons
 - [x] Implement SQLite schema, indexes, and `db.py`
-- [ ] Implement `seed_db.py` and standalone `trim_gtfs.py`
+- [x] Implement `seed_db.py` and standalone `trim_gtfs.py`
 
 ## Phase 2: Backend Development
 - [ ] Define Pydantic schemas and `TransitDataProvider` Strategy base

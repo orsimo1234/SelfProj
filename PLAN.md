@@ -17,7 +17,7 @@
 ### Day 2 — SQLite Schema, Seed Data & GTFS Trimmer
 - [x] **Commit 3:** Implement `backend/app/db.py` with normalized SQLite schema (`stops`, `routes`, `calendar`, `trips`, `stop_times`, `shapes`) and performance indexes (`idx_stops_lat_lon`, `idx_stop_times_stop_dep`, `idx_trips_route`), plus GTFS time parser (`>= 24:00:00`).
   - **Commit Message:** `feat(db): create SQLite schema with spatial/schedule indexes and GTFS time helpers`
-- [ ] **Commit 4:** Implement deterministic `backend/scripts/seed_db.py` (bilingual Holon/Rishon LeZion/Tel Aviv dataset with after-midnight & weekend trips) and standalone `backend/scripts/trim_gtfs.py` for Israeli MoT GTFS (`data.gov.il`).
+- [x] **Commit 4:** Implement deterministic `backend/scripts/seed_db.py` (bilingual Holon/Rishon LeZion/Tel Aviv dataset with after-midnight & weekend trips) and standalone `backend/scripts/trim_gtfs.py` for Israeli MoT GTFS (`data.gov.il`).
   - **Commit Message:** `feat(gtfs): add seed dataset loader and standalone Israeli MoT GTFS trimmer`
 
 ---
