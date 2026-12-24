@@ -20,7 +20,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 - [x] Initialize mobile-first React + Tailwind + Leaflet + OSM shell
 - [x] Implement debounced viewport stop loading & marker cap
 - [x] Implement floating search bar & responsive bottom sheet / side panel
-- [ ] Implement arrivals board & route polyline rendering
+- [x] Implement arrivals board & route polyline rendering
 - [ ] Implement A-to-B route planner UI
 - [ ] Implement persisted favorites & recent search history
 

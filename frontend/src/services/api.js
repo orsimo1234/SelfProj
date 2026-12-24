@@ -47,6 +47,20 @@ export function searchTransit(q, limit = 15, signal) {
   return requestJson(`/api/search?${params.toString()}`, { signal });
 }
 
+export function fetchStopArrivals(stopId, { mode = "static", limit = 12 } = {}, signal) {
+  const params = new URLSearchParams({
+    mode,
+    limit: String(limit),
+  });
+  return requestJson(`/api/stops/${encodeURIComponent(stopId)}/arrivals?${params.toString()}`, {
+    signal,
+  });
+}
+
+export function fetchRouteDetail(routeId, signal) {
+  return requestJson(`/api/routes/${encodeURIComponent(routeId)}`, { signal });
+}
+
 export function getLocalizedStopName(stop, lang) {
   if (!stop) {
     return "";

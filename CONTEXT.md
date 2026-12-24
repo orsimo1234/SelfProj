@@ -442,3 +442,20 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 7 — Commit 13:** Implement floating `SearchBar` for stops and transit lines.
+
+---
+
+## Session 14 — 2026-12-24 (Day 7 — Commit 14: Stop Arrivals Board & Map Route Polyline Overlay)
+
+### Summary & Decisions
+- Added `fetchStopArrivals` and `fetchRouteDetail` to `frontend/src/services/api.js`.
+- Created `frontend/src/components/ArrivalsBoard.jsx` showing localized stop details, explicit data-source badge (`static` / `live` / amber `fallback` warning), manual refresh, star & plan slots, and clickable upcoming arrivals ("Now" / "In X min").
+- Created `frontend/src/components/RouteDetailView.jsx` with colored route badge, direction tabs, and clickable ordered stops list.
+- Updated `MapCanvas.jsx` with dedicated `routeLayerRef` rendering `L.polyline`, stop dots, and `fitBounds`.
+- Updated `ResponsivePanel.jsx` and `App.jsx` to switch between home overview, `ArrivalsBoard`, and `RouteDetailView`.
+
+### Verification Results
+- `npm run build` exited `0` cleanly.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 7 — Commit 14:** Implement `ArrivalsBoard` and map route polyline overlay.

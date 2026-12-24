@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, ZoomIn } from "lucide-react";
+import { AlertCircle, MapPin, Server, ZoomIn } from "lucide-react";
+import ArrivalsBoard from "./components/ArrivalsBoard";
 import FloatingHeader from "./components/FloatingHeader";
 import MapCanvas from "./components/MapCanvas";
 import ResponsivePanel from "./components/ResponsivePanel";
+import RouteDetailView from "./components/RouteDetailView";
 import { APP_CONFIG } from "./config";
 import { useViewportStops } from "./hooks/useViewportStops";
-import { fetchConfig, fetchHealth } from "./services/api";
+import { fetchConfig, fetchHealth, fetchRouteDetail } from "./services/api";
 
 const COPY = {
   he: {
@@ -36,6 +38,20 @@ const COPY = {
     zoomInHint: "התקרבו במפה להצגת תחנות",
     truncatedHint: "מוצגות עד 150 תחנות באזור זה",
     stopsError: "שגיאה בטעינת תחנות",
+    back: "חזרה",
+    close: "סגור",
+    refresh: "רענן",
+    sourceStatic: "לוח זמנים סטטי",
+    sourceLive: "זמן אמת (Live API)",
+    sourceFallback: "אין חיבור חי — מוצג לוח זמנים סטטי",
+    arrivalsError: "שגיאה בטעינת הגעות",
+    noArrivals: "אין הגעות קרובות לתחנה זו",
+    arrivingNow: "עכשיו",
+    arrivingInMin: "בעוד {n} דק'",
+    planFromHere: "תכנן מכאן",
+    loadingRoute: "טוען מסלול קו...",
+    routeError: "שגיאה בטעינת הקו",
+    directionLabel: "כיוון",
   },
   en: {
     title: "Moovit Lite",
@@ -65,6 +81,20 @@ const COPY = {
     zoomInHint: "Zoom in to view stops",
     truncatedHint: "Showing up to 150 stops in this area",
     stopsError: "Failed to load stops",
+    back: "Back",
+    close: "Close",
+    refresh: "Refresh",
+    sourceStatic: "Static Schedule",
+    sourceLive: "Live API",
+    sourceFallback: "Live Unavailable — Showing Static Schedule",
+    arrivalsError: "Failed to load arrivals",
+    noArrivals: "No upcoming arrivals for this stop",
+    arrivingNow: "Now",
+    arrivingInMin: "In {n} min",
+    planFromHere: "Plan from here",
+    loadingRoute: "Loading route...",
+    routeError: "Failed to load route",
+    directionLabel: "Direction",
   },
 };
 
@@ -76,7 +106,11 @@ export default function App() {
   const [focusTarget, setFocusTarget] = useState(null);
   const [viewport, setViewport] = useState(null);
   const [selectedStop, setSelectedStop] = useState(null);
-  const [selectedRoute, setSelectedRoute] = useState(null);
+  const [selectedRouteId, setSelectedRouteId] = useState(null);
+  const [activeRoute, setActiveRoute] = useState(null);
+  const [activeDirectionIndex, setActiveDirectionIndex] = useState(0);
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [routeError, setRouteError] = useState(null);
   const [minStopZoom, setMinStopZoom] = useState(13);
   const [maxViewportStops, setMaxViewportStops] = useState(150);
   const [panelExpanded, setPanelExpanded] = useState(false);
@@ -84,6 +118,7 @@ export default function App() {
   const [hasError, setHasError] = useState(false);
 
   const labels = COPY[lang] || COPY.he;
+  const isConnected = Boolean(health && health.status === "ok");
 
   const {
     stops: viewportStops,
@@ -140,19 +175,54 @@ export default function App() {
     return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    if (!selectedRouteId) {
+      setActiveRoute(null);
+      setRouteError(null);
+      setRouteLoading(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setRouteLoading(true);
+    setRouteError(null);
+
+    fetchRouteDetail(selectedRouteId, controller.signal)
+      .then((detail) => {
+        setActiveRoute(detail);
+        setActiveDirectionIndex(0);
+        setRouteLoading(false);
+      })
+      .catch((err) => {
+        if (err.name === "AbortError") {
+          return;
+        }
+        setRouteError(err.message || labels.routeError);
+        setRouteLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [selectedRouteId, labels.routeError]);
+
   const handleViewportChange = useCallback((nextViewport) => {
     setViewport(nextViewport);
   }, []);
 
   const handleSelectStop = useCallback((stop) => {
     setSelectedStop(stop);
-    setSelectedRoute(null);
+    setSelectedRouteId(null);
     setFocusTarget({ lat: stop.stop_lat, lon: stop.stop_lon, zoom: 15, ts: Date.now() });
     setPanelExpanded(true);
   }, []);
 
   const handleSelectRoute = useCallback((route) => {
-    setSelectedRoute(route);
+    setSelectedRouteId(route.route_id);
+    setSelectedStop(null);
+    setPanelExpanded(true);
+  }, []);
+
+  const handleSelectRouteById = useCallback((routeId) => {
+    setSelectedRouteId(routeId);
     setSelectedStop(null);
     setPanelExpanded(true);
   }, []);
@@ -164,6 +234,8 @@ export default function App() {
         zoom={mapZoom}
         stops={viewportStops}
         selectedStopId={selectedStop?.stop_id ?? null}
+        activeRoute={activeRoute}
+        activeDirectionIndex={activeDirectionIndex}
         lang={lang}
         focusTarget={focusTarget}
         onViewportChange={handleViewportChange}
@@ -208,10 +280,68 @@ export default function App() {
         labels={labels}
         expanded={panelExpanded}
         onToggleExpand={() => setPanelExpanded((prev) => !prev)}
-        health={health}
-        hasError={hasError}
-        dataMode={dataMode}
-      />
+      >
+        {selectedStop ? (
+          <ArrivalsBoard
+            stop={selectedStop}
+            lang={lang}
+            labels={labels}
+            dataMode={dataMode}
+            onSelectRouteById={handleSelectRouteById}
+            onBack={() => setSelectedStop(null)}
+          />
+        ) : selectedRouteId ? (
+          <RouteDetailView
+            routeDetail={activeRoute}
+            loading={routeLoading}
+            error={routeError}
+            activeDirectionIndex={activeDirectionIndex}
+            onChangeDirection={setActiveDirectionIndex}
+            onSelectStop={handleSelectStop}
+            onClose={() => setSelectedRouteId(null)}
+            lang={lang}
+            labels={labels}
+          />
+        ) : (
+          <div className="text-start">
+            <h1 className="text-lg font-bold tracking-tight text-slate-900">{labels.title}</h1>
+            <p className="mt-0.5 text-xs text-slate-600">{labels.subtitle}</p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium ${
+                  isConnected
+                    ? "bg-emerald-50 text-emerald-700"
+                    : hasError
+                      ? "bg-rose-50 text-rose-700"
+                      : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                <Server className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {isConnected
+                    ? labels.connected
+                    : hasError
+                      ? labels.offline
+                      : labels.checking}
+                </span>
+              </span>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 font-medium text-blue-700">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {labels.stopsCountLabel}: {health?.stops_count ?? "—"}
+                </span>
+              </span>
+            </div>
+
+            <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/80 p-3.5">
+              <p className="text-sm font-semibold text-slate-800">{labels.shellReadyTitle}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">{labels.shellReadyBody}</p>
+            </div>
+          </div>
+        )}
+      </ResponsivePanel>
     </div>
   );
 }

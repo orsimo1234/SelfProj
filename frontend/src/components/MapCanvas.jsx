@@ -14,6 +14,8 @@ export default function MapCanvas({
   zoom = DEFAULT_ZOOM,
   stops = [],
   selectedStopId = null,
+  activeRoute = null,
+  activeDirectionIndex = 0,
   lang = "he",
   focusTarget = null,
   onViewportChange,
@@ -22,6 +24,7 @@ export default function MapCanvas({
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const stopsLayerRef = useRef(null);
+  const routeLayerRef = useRef(null);
   const viewportCallbackRef = useRef(onViewportChange);
   const selectStopCallbackRef = useRef(onSelectStop);
 
@@ -52,6 +55,7 @@ export default function MapCanvas({
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
+    routeLayerRef.current = L.layerGroup().addTo(map);
     stopsLayerRef.current = L.layerGroup().addTo(map);
 
     const emitViewport = () => {
@@ -76,9 +80,10 @@ export default function MapCanvas({
       map.off("moveend zoomend", emitViewport);
       map.remove();
       mapRef.current = null;
+      routeLayerRef.current = null;
       stopsLayerRef.current = null;
     };
-    // Initialize map once; subsequent view updates run in dedicated effects.
+    // Initialize map once; subsequent updates run in dedicated effects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -90,6 +95,57 @@ export default function MapCanvas({
     const targetZoom = typeof focusTarget.zoom === "number" ? focusTarget.zoom : Math.max(map.getZoom(), 15);
     map.flyTo([focusTarget.lat, focusTarget.lon], targetZoom, { duration: 0.45 });
   }, [focusTarget]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = routeLayerRef.current;
+    if (!map || !layer) {
+      return;
+    }
+    layer.clearLayers();
+
+    if (!activeRoute) {
+      return;
+    }
+
+    const directions = activeRoute.directions || [];
+    const activeDir = directions[activeDirectionIndex] || directions[0];
+    const coords = activeDir?.polyline?.length ? activeDir.polyline : activeRoute.polyline || [];
+    if (!coords.length) {
+      return;
+    }
+
+    const color = `#${(activeRoute.route?.route_color || "2563EB").replace("#", "")}`;
+    const polyline = L.polyline(coords, {
+      color,
+      weight: 5,
+      opacity: 0.9,
+      lineJoin: "round",
+      lineCap: "round",
+    }).addTo(layer);
+
+    (activeDir?.stops || []).forEach((stop) => {
+      const dot = L.circleMarker([stop.stop_lat, stop.stop_lon], {
+        radius: 5,
+        color,
+        weight: 2.5,
+        fillColor: "#FFFFFF",
+        fillOpacity: 1,
+      });
+      dot.bindTooltip(getLocalizedStopName(stop, lang), { direction: "top", offset: [0, -6] });
+      dot.on("click", () => {
+        if (selectStopCallbackRef.current) {
+          selectStopCallbackRef.current(stop);
+        }
+      });
+      dot.addTo(layer);
+    });
+
+    const bounds = polyline.getBounds();
+    if (bounds.isValid()) {
+      map.fitBounds(bounds, { padding: [56, 56], maxZoom: 15 });
+    }
+  }, [activeRoute, activeDirectionIndex, lang]);
 
   useEffect(() => {
     const layer = stopsLayerRef.current;
