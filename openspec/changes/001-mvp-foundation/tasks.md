@@ -31,7 +31,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 - [x] Wire unified error states, loading skeletons, and full end-to-end integration
 
 ## Phase 5: Testing & Quality Assurance
-- [ ] Write backend `pytest` unit tests (GTFS parsing, after-midnight, 0/1-transfer routing)
+- [x] Write backend `pytest` unit tests (GTFS parsing, after-midnight, 0/1-transfer routing)
 - [ ] Write backend `pytest` integration tests (FastAPI endpoints, viewport limits, Live fallback)
 - [ ] Write frontend `Vitest` tests (search, arrivals, mode toggle, RTL/LTR switching)
 - [ ] Fix QA bugs and polish RTL mirroring, accessibility contrast & responsiveness

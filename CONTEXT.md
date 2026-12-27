@@ -562,3 +562,18 @@
 ### Next Steps (For Next Session)
 1. Commit Day 10 — Commit 20 changes: `feat(integration): wire end-to-end loading, error handling, and localized data rendering`.
 2. Start **Phase 5 — Day 11 — Commit 21**: Add `pytest` unit tests for GTFS time parsing (`>= 24:00:00`), weekday/weekend calendar filtering, `seed_db.py`, and `trim_gtfs.py`.
+
+---
+
+## Session 21 — 2026-12-27 (Day 11 — Commit 21: Backend `pytest` Unit Tests)
+
+### Summary & Decisions
+- Started **Phase 5: Testing & Quality Assurance**:
+  - Created `backend/tests/__init__.py` and `backend/tests/conftest.py` with isolated temporary DB fixtures (`seeded_db_path`, `api_client`).
+  - Created `backend/tests/test_db_and_gtfs_unit.py` covering GTFS time parsing/formatting (including `>= 24:00:00` and invalid inputs), after-midnight window helpers, SQLite schema/indexes/FKs, Israeli week calendar lookup, `seed_database` invariants, and `trim_gtfs_to_sqlite` (directory + nested UTF-8 BOM `.zip` + `calendar_dates.txt` synthesis + error validation).
+
+### Verification Results
+- `pytest -v`: all unit tests passed with 0 failures and 0 skipped.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 11 — Commit 21:** Add `pytest` unit tests for GTFS parsing, calendars, `seed_db.py`, and `trim_gtfs.py`.

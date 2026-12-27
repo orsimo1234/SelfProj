@@ -85,7 +85,7 @@
 ## Phase 5: Testing & Quality Assurance — pytest, Vitest & Bug Fixes (Days 11–12)
 
 ### Day 11 — Backend Automated Testing (`pytest`)
-- [ ] **Commit 21:** Add `pytest` unit tests for GTFS time parsing (`>= 24:00:00`), weekday/weekend calendar filtering, `seed_db.py`, and `trim_gtfs.py` corridor bounding-box filtering.
+- [x] **Commit 21:** Add `pytest` unit tests for GTFS time parsing (`>= 24:00:00`), weekday/weekend calendar filtering, `seed_db.py`, and `trim_gtfs.py` corridor bounding-box filtering.
   - **Commit Message:** `test(backend): add pytest unit tests for GTFS parsing, calendars, and trimmer`
 - [ ] **Commit 22:** Add `pytest` integration tests for FastAPI endpoints (`/stops` viewport cap & zoom guard, `/search`, `/arrivals` after-midnight, `/plan` 0/1-transfer, and Live-to-Static fallback via mocked `httpx`).
   - **Commit Message:** `test(backend): add pytest integration tests for API endpoints and live fallback`
