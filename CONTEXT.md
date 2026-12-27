@@ -495,3 +495,18 @@
 ### Next Steps (For Next Session)
 1. Commit Day 8 — Commit 16 changes: `feat(ui): persist favorite stops and recent search history in localStorage`.
 2. Start **Phase 4 — Day 9 — Commit 17**: Implement `LiveStrideProvider` (`httpx` async client with 3s timeout) querying Open Bus Stride API and automatic graceful fallback to `StaticSQLiteProvider` in `ProviderManager`.
+
+---
+
+## Session 17 — 2026-12-27 (Day 9 — Commit 17: `LiveStrideProvider` & Automatic Static Fallback)
+
+### Summary & Decisions
+- Started **Phase 4: Integration** matching `openspec/specs/transit-api.md` §2:
+  - Created `backend/app/providers/live_stride.py` implementing `LiveStrideProvider` with async `httpx` client, configurable Open Bus Stride base URL and timeout (default `3.0s`), optional injected client for deterministic tests, local route enrichment (`route_id`/`route_color`), strict payload parsing (`live_parse_error`), and `LiveDataUnavailableError` (`no_live_data`) on empty arrivals.
+  - Exported `LiveStrideProvider` in `backend/app/providers/__init__.py` and wired it into `get_provider_manager()` in `backend/app/routers/stops.py`.
+
+### Verification Results
+- Offline verification via `httpx.MockTransport` verified all 6 scenarios: healthy `live` enriched with local `R189`/`2563EB`, `ReadTimeout` -> `fallback` (`live_api_timeout`), HTTP `503` -> `fallback` (`live_api_error`), empty list -> `fallback` (`no_live_data`), malformed JSON -> `fallback` (`live_parse_error`), and unknown stop -> `404`.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 9 — Commit 17:** Implement `LiveStrideProvider` with timeout and automatic fallback to `StaticSQLiteProvider`.

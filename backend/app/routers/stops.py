@@ -6,15 +6,23 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.models import ArrivalsResponse, RequestedDataMode, ViewportQuery, ViewportStopsResponse
-from app.providers import ProviderManager, StaticSQLiteProvider, StopNotFoundError
+from app.providers import (
+    LiveStrideProvider,
+    ProviderManager,
+    StaticSQLiteProvider,
+    StopNotFoundError,
+)
 from app.services import DatabaseNotInitializedError, get_stops_in_viewport
 
 router = APIRouter(prefix="/api", tags=["stops"])
 
 
 def get_provider_manager() -> ProviderManager:
-    """Return configured ProviderManager (live provider is wired in Phase 4)."""
-    return ProviderManager(static_provider=StaticSQLiteProvider(), live_provider=None)
+    """Return configured ProviderManager with LiveStrideProvider and static fallback."""
+    return ProviderManager(
+        static_provider=StaticSQLiteProvider(),
+        live_provider=LiveStrideProvider(),
+    )
 
 
 def _parse_reference_datetime(at: str | None) -> datetime:
