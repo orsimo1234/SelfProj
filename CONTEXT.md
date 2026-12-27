@@ -524,3 +524,19 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 9 — Commit 18:** Add runtime `ModeToggle` (`Static` / `Live`) and fallback status badge.
+
+---
+
+## Session 19 — 2026-12-27 (Day 10 — Commit 19: Bilingual `I18nContext` & RTL/LTR Dictionaries)
+
+### Summary & Decisions
+- Created `frontend/src/i18n/he.json`, `frontend/src/i18n/en.json` (100% key parity), and `frontend/src/i18n/I18nContext.jsx` implementing priority: manual user toggle > `VITE_DEFAULT_LANG` > `/api/config` `default_lang` > `"he"`, syncing `document.documentElement.lang` and `dir` (`rtl` / `ltr`).
+- Wrapped `<App />` in `<I18nProvider>` in `frontend/src/main.jsx`.
+- Refactored `App.jsx`, `FloatingHeader.jsx`, `ModeToggle.jsx`, `SearchBar.jsx`, `ResponsivePanel.jsx`, `ArrivalsBoard.jsx`, `RouteDetailView.jsx`, `RoutePlanner.jsx`, `FavoritesAndRecents.jsx`, and `MapCanvas.jsx` to consume `useI18n()` directly with zero hardcoded UI strings.
+
+### Verification Results
+- Verified `he.json` and `en.json` key parity (`0` missing keys either direction).
+- `npm run build` exited `0` cleanly.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 10 — Commit 19:** Implement `I18nContext` (`he.json`, `en.json`), instant toggle, and `DEFAULT_LANG` initialization.

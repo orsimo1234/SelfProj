@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Bus, Loader2, MapPin, Search, X } from "lucide-react";
 import { useDebounce } from "../hooks/useDebounce";
+import { useI18n } from "../i18n/I18nContext";
 import {
   getLocalizedRouteName,
   getLocalizedStopName,
   searchTransit,
 } from "../services/api";
 
-export default function SearchBar({
-  labels,
-  lang,
-  onSelectStop,
-  onSelectRoute,
-}) {
+export default function SearchBar({ onSelectStop, onSelectRoute }) {
+  const { lang, t } = useI18n();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -55,12 +52,12 @@ export default function SearchBar({
         if (err.name === "AbortError") {
           return;
         }
-        setError(err.message || labels.searchError);
+        setError(err.message || t("searchError"));
         setLoading(false);
       });
 
     return () => controller.abort();
-  }, [debouncedQuery, labels.searchError]);
+  }, [debouncedQuery, t]);
 
   const handleClear = () => {
     setQuery("");
@@ -72,17 +69,13 @@ export default function SearchBar({
   const handlePickStop = (stop) => {
     setOpen(false);
     setQuery(getLocalizedStopName(stop, lang));
-    if (onSelectStop) {
-      onSelectStop(stop);
-    }
+    onSelectStop?.(stop);
   };
 
   const handlePickRoute = (route) => {
     setOpen(false);
     setQuery(route.route_short_name);
-    if (onSelectRoute) {
-      onSelectRoute(route);
-    }
+    onSelectRoute?.(route);
   };
 
   const showDropdown = open && query.trim().length > 0;
@@ -105,8 +98,8 @@ export default function SearchBar({
               setOpen(false);
             }
           }}
-          placeholder={labels.searchPlaceholder}
-          aria-label={labels.searchPlaceholder}
+          placeholder={t("searchPlaceholder")}
+          aria-label={t("searchPlaceholder")}
           className="w-full bg-transparent text-start text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
         />
         {loading ? (
@@ -115,7 +108,7 @@ export default function SearchBar({
           <button
             type="button"
             onClick={handleClear}
-            aria-label={labels.clearSearch}
+            aria-label={t("clearSearch")}
             className="rounded-full p-0.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-600"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -131,21 +124,21 @@ export default function SearchBar({
           role="listbox"
         >
           {loading && !hasResults && (
-            <p className="px-4 py-3 text-start text-xs text-slate-500">{labels.searching}</p>
+            <p className="px-4 py-3 text-start text-xs text-slate-500">{t("searching")}</p>
           )}
 
           {error && (
-            <p className="px-4 py-3 text-start text-xs text-rose-600">{labels.searchError}</p>
+            <p className="px-4 py-3 text-start text-xs text-rose-600">{t("searchError")}</p>
           )}
 
           {!loading && !error && !hasResults && (
-            <p className="px-4 py-3 text-start text-xs text-slate-500">{labels.noSearchResults}</p>
+            <p className="px-4 py-3 text-start text-xs text-slate-500">{t("noSearchResults")}</p>
           )}
 
           {results.routes.length > 0 && (
             <div className="border-b border-slate-100 p-2">
               <p className="px-2 pb-1 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                {labels.linesSection}
+                {t("linesSection")}
               </p>
               {results.routes.map((route) => (
                 <button
@@ -171,7 +164,7 @@ export default function SearchBar({
           {results.stops.length > 0 && (
             <div className="p-2">
               <p className="px-2 pb-1 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                {labels.stopsSection}
+                {t("stopsSection")}
               </p>
               {results.stops.map((stop) => (
                 <button
@@ -187,7 +180,7 @@ export default function SearchBar({
                     </p>
                     {stop.stop_code && (
                       <p className="text-xs text-slate-500">
-                        {labels.stopCodeLabel} {stop.stop_code}
+                        {t("stopCodeLabel")} {stop.stop_code}
                       </p>
                     )}
                   </div>

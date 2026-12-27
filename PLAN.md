@@ -75,7 +75,7 @@
   - **Commit Message:** `feat(ui): add runtime Static/Live mode toggle and fallback status badge`
 
 ### Day 10 — Bilingual i18n (Hebrew RTL / English LTR) & Full Integration
-- [ ] **Commit 19:** Implement `I18nContext` (`src/i18n/he.json`, `en.json`), instant language toggle button (`עב` / `EN`), `DEFAULT_LANG` / `VITE_DEFAULT_LANG` initialization, and RTL-safe Tailwind logical classes.
+- [x] **Commit 19:** Implement `I18nContext` (`src/i18n/he.json`, `en.json`), instant language toggle button (`עב` / `EN`), `DEFAULT_LANG` / `VITE_DEFAULT_LANG` initialization, and RTL-safe Tailwind logical classes.
   - **Commit Message:** `feat(i18n): add Hebrew RTL and English LTR translations with DEFAULT_LANG config`
 - [ ] **Commit 20:** Complete frontend-backend state integration: unified API error banners, loading skeletons, localized stop/route name rendering, and smooth map-to-sheet synchronization.
   - **Commit Message:** `feat(integration): wire end-to-end loading, error handling, and localized data rendering`

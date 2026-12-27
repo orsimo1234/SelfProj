@@ -27,7 +27,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 ## Phase 4: Integration (Dual-Mode Live API & Bilingual i18n)
 - [x] Implement `LiveStrideProvider` + timeout + automatic Static fallback
 - [x] Implement runtime Static/Live mode toggle & status/fallback badge
-- [ ] Implement Hebrew (RTL) / English (LTR) i18n + `DEFAULT_LANG` config
+- [x] Implement Hebrew (RTL) / English (LTR) i18n + `DEFAULT_LANG` config
 - [ ] Wire unified error states, loading skeletons, and full end-to-end integration
 
 ## Phase 5: Testing & Quality Assurance

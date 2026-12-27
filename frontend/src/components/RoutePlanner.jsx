@@ -10,6 +10,7 @@ import {
   Search,
 } from "lucide-react";
 import { useDebounce } from "../hooks/useDebounce";
+import { useI18n } from "../i18n/I18nContext";
 import {
   fetchTripPlan,
   getLocalizedStopName,
@@ -46,11 +47,10 @@ function StopPicker({
   label,
   placeholder,
   value,
-  lang,
-  labels,
   selectedStopFallback,
   onSelect,
 }) {
+  const { lang, t } = useI18n();
   const [text, setText] = useState(value ? getLocalizedStopName(value, lang) : "");
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState([]);
@@ -97,7 +97,7 @@ function StopPicker({
             }}
             className="text-[11px] font-medium text-blue-600 hover:underline"
           >
-            {labels.useSelectedStop}
+            {t("useSelectedStop")}
           </button>
         )}
       </div>
@@ -155,11 +155,10 @@ function StopPicker({
 export default function RoutePlanner({
   initialOrigin = null,
   selectedStopFallback = null,
-  lang,
-  labels,
   onSelectRouteById,
   onBack,
 }) {
+  const { lang, isRtl, t } = useI18n();
   const [origin, setOrigin] = useState(initialOrigin);
   const [destination, setDestination] = useState(null);
   const [departureTime, setDepartureTime] = useState(getNowTimeHHMM);
@@ -182,13 +181,13 @@ export default function RoutePlanner({
   };
 
   const handleSearch = (event) => {
-    event.preventDefault();
+    event?.preventDefault?.();
     if (!origin || !destination) {
-      setError(labels.plannerSelectBoth);
+      setError(t("plannerSelectBoth"));
       return;
     }
     if (origin.stop_id === destination.stop_id) {
-      setError(labels.plannerSameStop);
+      setError(t("plannerSameStop"));
       return;
     }
 
@@ -213,12 +212,12 @@ export default function RoutePlanner({
         if (err.name === "AbortError") {
           return;
         }
-        setError(err.message || labels.plannerError);
+        setError(err.message || t("plannerError"));
         setLoading(false);
       });
   };
 
-  const BackIcon = lang === "he" ? ArrowRight : ArrowLeft;
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
 
   return (
     <div className="flex flex-col gap-3 text-start">
@@ -226,32 +225,28 @@ export default function RoutePlanner({
         <button
           type="button"
           onClick={onBack}
-          aria-label={labels.back}
+          aria-label={t("back")}
           className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
         >
           <BackIcon className="h-4 w-4" aria-hidden="true" />
         </button>
-        <h2 className="text-base font-bold text-slate-900">{labels.plannerTitle}</h2>
+        <h2 className="text-base font-bold text-slate-900">{t("plannerTitle")}</h2>
       </div>
 
       <form onSubmit={handleSearch} className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3">
         <div className="flex items-end gap-2">
           <div className="flex-1 space-y-2.5">
             <StopPicker
-              label={labels.originLabel}
-              placeholder={labels.originPlaceholder}
+              label={t("originLabel")}
+              placeholder={t("originPlaceholder")}
               value={origin}
-              lang={lang}
-              labels={labels}
               selectedStopFallback={selectedStopFallback}
               onSelect={setOrigin}
             />
             <StopPicker
-              label={labels.destinationLabel}
-              placeholder={labels.destinationPlaceholder}
+              label={t("destinationLabel")}
+              placeholder={t("destinationPlaceholder")}
               value={destination}
-              lang={lang}
-              labels={labels}
               selectedStopFallback={selectedStopFallback}
               onSelect={setDestination}
             />
@@ -260,7 +255,7 @@ export default function RoutePlanner({
           <button
             type="button"
             onClick={handleSwap}
-            aria-label={labels.swapStops}
+            aria-label={t("swapStops")}
             className="mb-1 rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-600 transition hover:bg-slate-100"
           >
             <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
@@ -270,7 +265,7 @@ export default function RoutePlanner({
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-              {labels.departureTimeLabel}
+              {t("departureTimeLabel")}
             </label>
             <input
               type="time"
@@ -281,7 +276,7 @@ export default function RoutePlanner({
           </div>
           <div>
             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-              {labels.serviceDateLabel}
+              {t("serviceDateLabel")}
             </label>
             <input
               type="date"
@@ -302,7 +297,7 @@ export default function RoutePlanner({
           ) : (
             <Search className="h-4 w-4" aria-hidden="true" />
           )}
-          <span>{labels.findRoutes}</span>
+          <span>{t("findRoutes")}</span>
         </button>
       </form>
 
@@ -315,7 +310,7 @@ export default function RoutePlanner({
       {!loading && plan?.itineraries?.length === 0 && (
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 text-xs text-slate-600">
           <Clock className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-          <span>{labels.plannerNoResults}</span>
+          <span>{t("plannerNoResults")}</span>
         </div>
       )}
 
@@ -333,12 +328,10 @@ export default function RoutePlanner({
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                    {itinerary.transfers === 0
-                      ? labels.directTrip
-                      : labels.oneTransfer}
+                    {itinerary.transfers === 0 ? t("directTrip") : t("oneTransfer")}
                   </span>
                   <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
-                    {labels.durationMin.replace("{n}", String(itinerary.total_minutes))}
+                    {t("durationMin", { n: itinerary.total_minutes })}
                   </span>
                 </div>
               </div>
@@ -353,9 +346,10 @@ export default function RoutePlanner({
                       >
                         <Footprints className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
                         <span>
-                          {labels.walkLeg
-                            .replace("{m}", String(leg.distance_meters))
-                            .replace("{n}", String(leg.duration_minutes))}
+                          {t("walkLeg", {
+                            m: leg.distance_meters,
+                            n: leg.duration_minutes,
+                          })}
                         </span>
                       </div>
                     );
@@ -382,7 +376,7 @@ export default function RoutePlanner({
                         </p>
                         <p className="mt-0.5 text-[11px] text-slate-500">
                           {formatShortTime(leg.departure_time)}–{formatShortTime(leg.arrival_time)} ·{" "}
-                          {labels.stopsLegCount.replace("{n}", String(leg.stops_count))}
+                          {t("stopsLegCount", { n: leg.stops_count })}
                         </p>
                       </div>
                     </button>

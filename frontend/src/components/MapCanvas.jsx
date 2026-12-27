@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { useI18n } from "../i18n/I18nContext";
 import { getLocalizedStopName } from "../services/api";
 
 const DEFAULT_CENTER = [32.025, 34.785];
@@ -16,11 +17,11 @@ export default function MapCanvas({
   selectedStopId = null,
   activeRoute = null,
   activeDirectionIndex = 0,
-  lang = "he",
   focusTarget = null,
   onViewportChange,
   onSelectStop,
 }) {
+  const { lang, t } = useI18n();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const stopsLayerRef = useRef(null);
@@ -185,7 +186,7 @@ export default function MapCanvas({
     <div
       ref={containerRef}
       className="h-dvh w-full bg-slate-200"
-      aria-label="Transit map"
+      aria-label={t("mapAria")}
     />
   );
 }

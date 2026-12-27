@@ -15,163 +15,11 @@ import {
   useLocalStorage,
 } from "./hooks/useLocalStorage";
 import { useViewportStops } from "./hooks/useViewportStops";
+import { useI18n } from "./i18n/I18nContext";
 import { fetchConfig, fetchHealth, fetchRouteDetail } from "./services/api";
 
-const COPY = {
-  he: {
-    title: "Moovit Lite",
-    subtitle: "מסדרון חולון / ראשון לציון / תל אביב",
-    searchPlaceholder: "חיפוש תחנה, קוד תחנה או קו...",
-    clearSearch: "נקה חיפוש",
-    searching: "מחפש...",
-    searchError: "שגיאה בחיפוש",
-    noSearchResults: "לא נמצאו תחנות או קווים מתאימים",
-    stopsSection: "תחנות",
-    linesSection: "קווים",
-    stopCodeLabel: "קוד תחנה",
-    modeStatic: "סטטי",
-    modeLive: "חי",
-    plannerButton: "מסלול",
-    toggleLangAria: "החלפת שפה לאנגלית",
-    expandPanel: "הצג פרטים",
-    collapsePanel: "מזער",
-    connected: "שרת מחובר",
-    offline: "שרת לא זמין",
-    checking: "מתחבר לשרת...",
-    stopsCountLabel: "תחנות במסד",
-    dataModeLabel: "מצב נתונים",
-    shellReadyTitle: "בחרו תחנה על המפה",
-    shellReadyBody:
-      "לחצו על סמן תחנה על המפה כדי לצפות בלוחות זמנים, או השתמשו בחיפוש ובמתכנן המסלול.",
-    zoomInHint: "התקרבו במפה להצגת תחנות",
-    truncatedHint: "מוצגות עד 150 תחנות באזור זה",
-    stopsError: "שגיאה בטעינת תחנות",
-    back: "חזרה",
-    close: "סגור",
-    refresh: "רענן",
-    sourceStatic: "לוח זמנים סטטי",
-    sourceLive: "זמן אמת (Live API)",
-    sourceFallback: "אין חיבור חי — מוצג לוח זמנים סטטי",
-    badgeFallbackShort: "גיבוי",
-    fallbackReason_live_api_timeout: "פסק זמן ב-API",
-    fallbackReason_live_api_error: "שגיאה ב-API",
-    fallbackReason_live_parse_error: "תגובה לא תקינה",
-    fallbackReason_no_live_data: "אין נתונים חיים",
-    fallbackReason_live_provider_not_configured: "ספק חי לא מוגדר",
-    arrivalsError: "שגיאה בטעינת הגעות",
-    noArrivals: "אין הגעות קרובות לתחנה זו",
-    arrivingNow: "עכשיו",
-    arrivingInMin: "בעוד {n} דק'",
-    planFromHere: "תכנן מכאן",
-    loadingRoute: "טוען מסלול קו...",
-    routeError: "שגיאה בטעינת הקו",
-    directionLabel: "כיוון",
-    plannerTitle: "תכנון מסלול A→B",
-    originLabel: "מוצא",
-    originPlaceholder: "בחרו תחנת מוצא...",
-    destinationLabel: "יעד",
-    destinationPlaceholder: "בחרו תחנת יעד...",
-    useSelectedStop: "השתמש בתחנה הנבחרת",
-    swapStops: "החלף מוצא ויעד",
-    departureTimeLabel: "שעת יציאה",
-    serviceDateLabel: "תאריך",
-    findRoutes: "חפש מסלולים",
-    plannerSelectBoth: "נא לבחור תחנת מוצא ותחנת יעד",
-    plannerSameStop: "תחנת המוצא והיעד חייבות להיות שונות",
-    plannerError: "שגיאה בתכנון המסלול",
-    plannerNoResults: "לא נמצאו מסלולים מתאימים (0 או 1 החלפות)",
-    directTrip: "ישיר",
-    oneTransfer: "החלפה אחת",
-    durationMin: "{n} דק'",
-    walkLeg: "הליכה {m} מ' (~{n} דק')",
-    stopsLegCount: "{n} תחנות",
-    favoritesTitle: "תחנות מועדפות",
-    favoritesEmpty: "לחצו על סמל הכוכב בתחנה כדי לשמור אותה כאן לגישה מהירה.",
-    addFavorite: "הוסף למועדפים",
-    removeFavorite: "הסר ממועדפים",
-    recentsTitle: "חיפושים אחרונים",
-    recentsEmpty: "תחנות וקווים שבחרתם יופיעו כאן.",
-    clearRecents: "נקה",
-  },
-  en: {
-    title: "Moovit Lite",
-    subtitle: "Holon / Rishon LeZion / Tel Aviv corridor",
-    searchPlaceholder: "Search stop, stop code, or line...",
-    clearSearch: "Clear search",
-    searching: "Searching...",
-    searchError: "Search failed",
-    noSearchResults: "No matching stops or lines",
-    stopsSection: "Stops",
-    linesSection: "Lines",
-    stopCodeLabel: "Stop code",
-    modeStatic: "Static",
-    modeLive: "Live",
-    plannerButton: "Plan",
-    toggleLangAria: "Switch language to Hebrew",
-    expandPanel: "Show details",
-    collapsePanel: "Collapse",
-    connected: "Backend connected",
-    offline: "Backend unavailable",
-    checking: "Connecting...",
-    stopsCountLabel: "Stops in DB",
-    dataModeLabel: "Data mode",
-    shellReadyTitle: "Pick a stop on the map",
-    shellReadyBody:
-      "Tap any stop marker on the map to inspect arrivals, or use search and the A→B trip planner.",
-    zoomInHint: "Zoom in to view stops",
-    truncatedHint: "Showing up to 150 stops in this area",
-    stopsError: "Failed to load stops",
-    back: "Back",
-    close: "Close",
-    refresh: "Refresh",
-    sourceStatic: "Static Schedule",
-    sourceLive: "Live API",
-    sourceFallback: "Live Unavailable — Showing Static Schedule",
-    badgeFallbackShort: "Fallback",
-    fallbackReason_live_api_timeout: "API timeout",
-    fallbackReason_live_api_error: "API error",
-    fallbackReason_live_parse_error: "Malformed payload",
-    fallbackReason_no_live_data: "No live data",
-    fallbackReason_live_provider_not_configured: "Live provider unconfigured",
-    arrivalsError: "Failed to load arrivals",
-    noArrivals: "No upcoming arrivals for this stop",
-    arrivingNow: "Now",
-    arrivingInMin: "In {n} min",
-    planFromHere: "Plan from here",
-    loadingRoute: "Loading route...",
-    routeError: "Failed to load route",
-    directionLabel: "Direction",
-    plannerTitle: "A→B Route Planner",
-    originLabel: "Origin",
-    originPlaceholder: "Pick origin stop...",
-    destinationLabel: "Destination",
-    destinationPlaceholder: "Pick destination stop...",
-    useSelectedStop: "Use selected stop",
-    swapStops: "Swap origin and destination",
-    departureTimeLabel: "Departure time",
-    serviceDateLabel: "Date",
-    findRoutes: "Find routes",
-    plannerSelectBoth: "Please select both origin and destination stops",
-    plannerSameStop: "Origin and destination must be different",
-    plannerError: "Failed to plan trip",
-    plannerNoResults: "No 0- or 1-transfer itineraries found",
-    directTrip: "Direct",
-    oneTransfer: "1 transfer",
-    durationMin: "{n} min",
-    walkLeg: "Walk {m}m (~{n} min)",
-    stopsLegCount: "{n} stops",
-    favoritesTitle: "Favorite Stops",
-    favoritesEmpty: "Tap the star on any stop to keep it here for 1-tap access.",
-    addFavorite: "Add to favorites",
-    removeFavorite: "Remove from favorites",
-    recentsTitle: "Recent Searches",
-    recentsEmpty: "Stops and lines you select will appear here.",
-    clearRecents: "Clear",
-  },
-};
-
 export default function App() {
-  const [lang, setLang] = useState(APP_CONFIG.defaultLang);
+  const { applyServerDefaultLang, t } = useI18n();
   const [dataMode, setDataMode] = useState(APP_CONFIG.defaultDataMode);
   const [activeDataSource, setActiveDataSource] = useState(APP_CONFIG.defaultDataMode);
   const [mapCenter] = useState([32.025, 34.785]);
@@ -194,7 +42,6 @@ export default function App() {
   const [favorites, setFavorites] = useLocalStorage(FAVORITES_STORAGE_KEY, []);
   const [recents, setRecents] = useLocalStorage(RECENTS_STORAGE_KEY, []);
 
-  const labels = COPY[lang] || COPY.he;
   const isConnected = Boolean(health && health.status === "ok");
 
   const {
@@ -203,11 +50,6 @@ export default function App() {
     zoomTooLow,
     truncated,
   } = useViewportStops(viewport, { minStopZoom, maxViewportStops, debounceMs: 300 });
-
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
-  }, [lang]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -220,11 +62,13 @@ export default function App() {
         ]);
 
         setHealth(healthData);
-        if (!import.meta.env.VITE_DEFAULT_LANG && configData.default_lang) {
-          setLang(configData.default_lang === "en" ? "en" : "he");
+        if (configData.default_lang) {
+          applyServerDefaultLang(configData.default_lang);
         }
         if (configData.default_data_mode) {
-          setDataMode(configData.default_data_mode === "live" ? "live" : "static");
+          const mode = configData.default_data_mode === "live" ? "live" : "static";
+          setDataMode(mode);
+          setActiveDataSource(mode);
         }
         if (typeof configData.min_stop_zoom === "number") {
           setMinStopZoom(configData.min_stop_zoom);
@@ -249,19 +93,8 @@ export default function App() {
     }
 
     loadInitialStatus();
-    const handleChangeDataMode = useCallback((nextMode) => {
-    setDataMode(nextMode);
-    if (nextMode === "static") {
-      setActiveDataSource("static");
-    }
-  }, []);
-
-  const handleDataSourceChange = useCallback(({ dataSource }) => {
-    setActiveDataSource(dataSource);
-  }, []);
-
-  return () => controller.abort();
-  }, []);
+    return () => controller.abort();
+  }, [applyServerDefaultLang]);
 
   useEffect(() => {
     if (!selectedRouteId) {
@@ -285,23 +118,12 @@ export default function App() {
         if (err.name === "AbortError") {
           return;
         }
-        setRouteError(err.message || labels.routeError);
+        setRouteError(err.message || t("routeError"));
         setRouteLoading(false);
       });
 
-    const handleChangeDataMode = useCallback((nextMode) => {
-    setDataMode(nextMode);
-    if (nextMode === "static") {
-      setActiveDataSource("static");
-    }
-  }, []);
-
-  const handleDataSourceChange = useCallback(({ dataSource }) => {
-    setActiveDataSource(dataSource);
-  }, []);
-
-  return () => controller.abort();
-  }, [selectedRouteId, labels.routeError]);
+    return () => controller.abort();
+  }, [selectedRouteId, t]);
 
   const handleViewportChange = useCallback((nextViewport) => {
     setViewport(nextViewport);
@@ -395,18 +217,14 @@ export default function App() {
         selectedStopId={selectedStop?.stop_id ?? null}
         activeRoute={activeRoute}
         activeDirectionIndex={activeDirectionIndex}
-        lang={lang}
         focusTarget={focusTarget}
         onViewportChange={handleViewportChange}
         onSelectStop={handleSelectStop}
       />
 
       <FloatingHeader
-        labels={labels}
-        lang={lang}
         dataMode={dataMode}
         activeDataSource={selectedStop ? activeDataSource : dataMode}
-        onToggleLang={() => setLang((prev) => (prev === "he" ? "en" : "he"))}
         onChangeDataMode={handleChangeDataMode}
         onOpenPlanner={() => handleOpenPlanner(selectedStop)}
         onSelectStop={(stop) => handleSelectStop(stop, { trackRecent: true })}
@@ -418,26 +236,25 @@ export default function App() {
           {zoomTooLow && (
             <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-blue-700 shadow-md backdrop-blur">
               <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{labels.zoomInHint}</span>
+              <span>{t("zoomInHint")}</span>
             </div>
           )}
           {!zoomTooLow && truncated && (
             <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50/95 px-3.5 py-1.5 text-xs font-medium text-amber-800 shadow-md backdrop-blur">
               <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{labels.truncatedHint}</span>
+              <span>{t("truncatedHint")}</span>
             </div>
           )}
           {stopsError && (
             <div className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/95 px-3.5 py-1.5 text-xs font-medium text-rose-700 shadow-md backdrop-blur">
               <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{labels.stopsError}</span>
+              <span>{t("stopsError")}</span>
             </div>
           )}
         </div>
       )}
 
       <ResponsivePanel
-        labels={labels}
         expanded={panelExpanded}
         onToggleExpand={() => setPanelExpanded((prev) => !prev)}
       >
@@ -445,16 +262,12 @@ export default function App() {
           <RoutePlanner
             initialOrigin={plannerOrigin}
             selectedStopFallback={selectedStop}
-            lang={lang}
-            labels={labels}
             onSelectRouteById={handleSelectRouteById}
             onBack={() => setPlannerOpen(false)}
           />
         ) : selectedStop ? (
           <ArrivalsBoard
             stop={selectedStop}
-            lang={lang}
-            labels={labels}
             dataMode={dataMode}
             isFavorite={favorites.some((item) => item.stop_id === selectedStop.stop_id)}
             onToggleFavorite={toggleFavorite}
@@ -475,13 +288,11 @@ export default function App() {
             onChangeDirection={setActiveDirectionIndex}
             onSelectStop={handleSelectStop}
             onClose={() => setSelectedRouteId(null)}
-            lang={lang}
-            labels={labels}
           />
         ) : (
           <div className="text-start">
-            <h1 className="text-lg font-bold tracking-tight text-slate-900">{labels.title}</h1>
-            <p className="mt-0.5 text-xs text-slate-600">{labels.subtitle}</p>
+            <h1 className="text-lg font-bold tracking-tight text-slate-900">{t("title")}</h1>
+            <p className="mt-0.5 text-xs text-slate-600">{t("subtitle")}</p>
 
             <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
               <span
@@ -495,18 +306,14 @@ export default function App() {
               >
                 <Server className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
-                  {isConnected
-                    ? labels.connected
-                    : hasError
-                      ? labels.offline
-                      : labels.checking}
+                  {isConnected ? t("connected") : hasError ? t("offline") : t("checking")}
                 </span>
               </span>
 
               <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 font-medium text-blue-700">
                 <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
-                  {labels.stopsCountLabel}: {health?.stops_count ?? "—"}
+                  {t("stopsCountLabel")}: {health?.stops_count ?? "—"}
                 </span>
               </span>
             </div>
@@ -514,8 +321,6 @@ export default function App() {
             <FavoritesAndRecents
               favorites={favorites}
               recents={recents}
-              lang={lang}
-              labels={labels}
               onSelectStop={handleSelectStop}
               onSelectRoute={handleSelectRoute}
               onRemoveFavorite={toggleFavorite}

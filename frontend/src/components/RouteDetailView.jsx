@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Loader2, MapPin, X } from "lucide-react";
+import { useI18n } from "../i18n/I18nContext";
 import {
   getLocalizedHeadsign,
   getLocalizedRouteName,
@@ -13,10 +14,9 @@ export default function RouteDetailView({
   onChangeDirection,
   onSelectStop,
   onClose,
-  lang,
-  labels,
 }) {
-  const BackIcon = lang === "he" ? ArrowRight : ArrowLeft;
+  const { lang, isRtl, t } = useI18n();
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
   const route = routeDetail?.route;
   const directions = routeDetail?.directions || [];
   const activeDirection = directions[activeDirectionIndex] || directions[0] || null;
@@ -29,7 +29,7 @@ export default function RouteDetailView({
           <button
             type="button"
             onClick={onClose}
-            aria-label={labels.back}
+            aria-label={t("back")}
             className="rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
           >
             <BackIcon className="h-4 w-4" aria-hidden="true" />
@@ -46,7 +46,7 @@ export default function RouteDetailView({
 
           <div className="min-w-0">
             <h2 className="truncate text-sm font-bold text-slate-900">
-              {route ? getLocalizedRouteName(route, lang) : labels.loadingRoute}
+              {route ? getLocalizedRouteName(route, lang) : t("loadingRoute")}
             </h2>
             {activeDirection && (
               <p className="truncate text-xs text-slate-500">
@@ -59,7 +59,7 @@ export default function RouteDetailView({
         <button
           type="button"
           onClick={onClose}
-          aria-label={labels.close}
+          aria-label={t("close")}
           className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
         >
           <X className="h-4 w-4" aria-hidden="true" />
@@ -69,7 +69,7 @@ export default function RouteDetailView({
       {loading && (
         <div className="flex items-center gap-2 py-4 text-xs text-slate-500">
           <Loader2 className="h-4 w-4 animate-spin text-blue-600" aria-hidden="true" />
-          <span>{labels.loadingRoute}</span>
+          <span>{t("loadingRoute")}</span>
         </div>
       )}
 
@@ -92,7 +92,7 @@ export default function RouteDetailView({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              {getLocalizedHeadsign(dir, lang) || `${labels.directionLabel} ${dir.direction_id + 1}`}
+              {getLocalizedHeadsign(dir, lang) || `${t("directionLabel")} ${dir.direction_id + 1}`}
             </button>
           ))}
         </div>

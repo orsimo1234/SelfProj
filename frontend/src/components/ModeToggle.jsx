@@ -1,11 +1,12 @@
 import { AlertTriangle, Database, Radio } from "lucide-react";
+import { useI18n } from "../i18n/I18nContext";
 
 export default function ModeToggle({
   mode = "static",
   activeDataSource = "static",
   onChange,
-  labels,
 }) {
+  const { t } = useI18n();
   const isFallback = mode === "live" && activeDataSource === "fallback";
   const isLiveActive = mode === "live" && activeDataSource === "live";
 
@@ -13,7 +14,7 @@ export default function ModeToggle({
     <div className="flex items-center gap-1.5">
       <div
         role="radiogroup"
-        aria-label={labels.dataModeLabel}
+        aria-label={t("dataModeLabel")}
         className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold"
       >
         <button
@@ -28,7 +29,7 @@ export default function ModeToggle({
           }`}
         >
           <Database className="h-3 w-3" aria-hidden="true" />
-          <span>{labels.modeStatic}</span>
+          <span>{t("modeStatic")}</span>
         </button>
 
         <button
@@ -54,17 +55,17 @@ export default function ModeToggle({
             }`}
             aria-hidden="true"
           />
-          <span>{labels.modeLive}</span>
+          <span>{t("modeLive")}</span>
         </button>
       </div>
 
       {isFallback && (
         <span
           className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
-          title={labels.sourceFallback}
+          title={t("sourceFallback")}
         >
           <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-          <span>{labels.badgeFallbackShort}</span>
+          <span>{t("badgeFallbackShort")}</span>
         </span>
       )}
     </div>

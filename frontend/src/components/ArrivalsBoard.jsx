@@ -8,6 +8,7 @@ import {
   Route,
   Star,
 } from "lucide-react";
+import { useI18n } from "../i18n/I18nContext";
 import {
   fetchStopArrivals,
   getLocalizedHeadsign,
@@ -27,8 +28,6 @@ function formatShortTime(gtfsTime) {
 
 export default function ArrivalsBoard({
   stop,
-  lang,
-  labels,
   dataMode,
   isFavorite = false,
   onToggleFavorite,
@@ -37,6 +36,7 @@ export default function ArrivalsBoard({
   onDataSourceChange,
   onBack,
 }) {
+  const { lang, isRtl, t } = useI18n();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -62,11 +62,11 @@ export default function ArrivalsBoard({
           if (err.name === "AbortError") {
             return;
           }
-          setError(err.message || labels.arrivalsError);
+          setError(err.message || t("arrivalsError"));
           setLoading(false);
         });
     },
-    [stop?.stop_id, dataMode, labels.arrivalsError, onDataSourceChange]
+    [stop?.stop_id, dataMode, onDataSourceChange, t]
   );
 
   useEffect(() => {
@@ -75,23 +75,24 @@ export default function ArrivalsBoard({
     return () => controller.abort();
   }, [loadArrivals, refreshTick]);
 
-  const BackIcon = lang === "he" ? ArrowRight : ArrowLeft;
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
   const source = data?.data_source || "static";
   const fallbackReason = data?.fallback_reason || null;
-  const fallbackReasonText = fallbackReason
-    ? labels[`fallbackReason_${fallbackReason}`] || fallbackReason
-    : null;
+  const fallbackKey = fallbackReason ? `fallbackReason_${fallbackReason}` : null;
+  const translatedReason = fallbackKey ? t(fallbackKey) : null;
+  const fallbackReasonText =
+    translatedReason && translatedReason !== fallbackKey ? translatedReason : fallbackReason;
 
   let badgeClass = "bg-slate-100 text-slate-700";
-  let badgeText = labels.sourceStatic;
+  let badgeText = t("sourceStatic");
   if (source === "live") {
     badgeClass = "bg-emerald-50 text-emerald-700 border border-emerald-200";
-    badgeText = labels.sourceLive;
+    badgeText = t("sourceLive");
   } else if (source === "fallback") {
     badgeClass = "bg-amber-50 text-amber-800 border border-amber-200";
     badgeText = fallbackReasonText
-      ? `${labels.sourceFallback} (${fallbackReasonText})`
-      : labels.sourceFallback;
+      ? `${t("sourceFallback")} (${fallbackReasonText})`
+      : t("sourceFallback");
   }
 
   return (
@@ -102,7 +103,7 @@ export default function ArrivalsBoard({
             <button
               type="button"
               onClick={onBack}
-              aria-label={labels.back}
+              aria-label={t("back")}
               className="mt-0.5 rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
             >
               <BackIcon className="h-4 w-4" aria-hidden="true" />
@@ -114,7 +115,7 @@ export default function ArrivalsBoard({
             </h2>
             {stop.stop_code && (
               <p className="text-xs text-slate-500">
-                {labels.stopCodeLabel} {stop.stop_code}
+                {t("stopCodeLabel")} {stop.stop_code}
               </p>
             )}
           </div>
@@ -125,7 +126,7 @@ export default function ArrivalsBoard({
             <button
               type="button"
               onClick={() => onToggleFavorite(stop)}
-              aria-label={isFavorite ? labels.removeFavorite : labels.addFavorite}
+              aria-label={isFavorite ? t("removeFavorite") : t("addFavorite")}
               className={`rounded-lg p-1.5 transition ${
                 isFavorite
                   ? "bg-amber-50 text-amber-500 hover:bg-amber-100"
@@ -142,8 +143,8 @@ export default function ArrivalsBoard({
 
           <button
             type="button"
-            onClick={() => setRefreshTick((t) => t + 1)}
-            aria-label={labels.refresh}
+            onClick={() => setRefreshTick((tick) => tick + 1)}
+            aria-label={t("refresh")}
             className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
           >
             <RefreshCw
@@ -169,7 +170,7 @@ export default function ArrivalsBoard({
             className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-100"
           >
             <Route className="h-3 w-3" aria-hidden="true" />
-            <span>{labels.planFromHere}</span>
+            <span>{t("planFromHere")}</span>
           </button>
         )}
       </div>
@@ -191,7 +192,7 @@ export default function ArrivalsBoard({
       {!loading && !error && data?.arrivals?.length === 0 && (
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 text-xs text-slate-600">
           <Clock className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-          <span>{labels.noArrivals}</span>
+          <span>{t("noArrivals")}</span>
         </div>
       )}
 
@@ -201,8 +202,8 @@ export default function ArrivalsBoard({
             const color = `#${(item.route_color || "2563EB").replace("#", "")}`;
             const minsLabel =
               item.minutes_until <= 0
-                ? labels.arrivingNow
-                : labels.arrivingInMin.replace("{n}", String(item.minutes_until));
+                ? t("arrivingNow")
+                : t("arrivingInMin", { n: item.minutes_until });
 
             return (
               <li key={`${item.trip_id}-${item.arrival_time}`}>

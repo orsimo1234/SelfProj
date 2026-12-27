@@ -1,27 +1,28 @@
 import { History, MapPin, Star, Trash2 } from "lucide-react";
+import { useI18n } from "../i18n/I18nContext";
 import { getLocalizedRouteName, getLocalizedStopName } from "../services/api";
 
 export default function FavoritesAndRecents({
   favorites = [],
   recents = [],
-  lang,
-  labels,
   onSelectStop,
   onSelectRoute,
   onRemoveFavorite,
   onClearRecents,
 }) {
+  const { lang, t } = useI18n();
+
   return (
     <div className="mt-4 space-y-4 text-start">
       <section>
         <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-700">
           <Star className="h-3.5 w-3.5 text-amber-500" fill="currentColor" aria-hidden="true" />
-          <h3>{labels.favoritesTitle}</h3>
+          <h3>{t("favoritesTitle")}</h3>
         </div>
 
         {favorites.length === 0 ? (
           <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
-            {labels.favoritesEmpty}
+            {t("favoritesEmpty")}
           </p>
         ) : (
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
@@ -39,7 +40,7 @@ export default function FavoritesAndRecents({
                     </p>
                     {stop.stop_code && (
                       <p className="text-[11px] text-slate-500">
-                        {labels.stopCodeLabel} {stop.stop_code}
+                        {t("stopCodeLabel")} {stop.stop_code}
                       </p>
                     )}
                   </div>
@@ -47,7 +48,7 @@ export default function FavoritesAndRecents({
                 <button
                   type="button"
                   onClick={() => onRemoveFavorite?.(stop)}
-                  aria-label={labels.removeFavorite}
+                  aria-label={t("removeFavorite")}
                   className="rounded-lg p-1.5 text-amber-500 transition hover:bg-amber-50"
                 >
                   <Star className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true" />
@@ -62,7 +63,7 @@ export default function FavoritesAndRecents({
         <div className="mb-2 flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
             <History className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-            <h3>{labels.recentsTitle}</h3>
+            <h3>{t("recentsTitle")}</h3>
           </div>
           {recents.length > 0 && (
             <button
@@ -71,14 +72,14 @@ export default function FavoritesAndRecents({
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-slate-500 transition hover:bg-slate-100 hover:text-rose-600"
             >
               <Trash2 className="h-3 w-3" aria-hidden="true" />
-              <span>{labels.clearRecents}</span>
+              <span>{t("clearRecents")}</span>
             </button>
           )}
         </div>
 
         {recents.length === 0 ? (
           <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
-            {labels.recentsEmpty}
+            {t("recentsEmpty")}
           </p>
         ) : (
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
