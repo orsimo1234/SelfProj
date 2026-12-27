@@ -29,7 +29,7 @@ export default function FloatingHeader({
             <button
               type="button"
               onClick={onOpenPlanner}
-              className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1"
             >
               <Route className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t("plannerButton")}</span>
@@ -38,7 +38,7 @@ export default function FloatingHeader({
             <button
               type="button"
               onClick={toggleLang}
-              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               aria-label={t("toggleLangAria")}
             >
               <Globe className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />

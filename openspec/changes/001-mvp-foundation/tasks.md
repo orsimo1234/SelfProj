@@ -34,7 +34,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 - [x] Write backend `pytest` unit tests (GTFS parsing, after-midnight, 0/1-transfer routing)
 - [x] Write backend `pytest` integration tests (FastAPI endpoints, viewport limits, Live fallback)
 - [x] Write frontend `Vitest` tests (search, arrivals, mode toggle, RTL/LTR switching)
-- [ ] Fix QA bugs and polish RTL mirroring, accessibility contrast & responsiveness
+- [x] Fix QA bugs and polish RTL mirroring, accessibility contrast & responsiveness
 
 ## Phase 6: Final Polish & Documentation
 - [ ] Audit `.env` / `DEFAULT_LANG` (dev `he` vs prod `en`), CORS & security boundaries

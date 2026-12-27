@@ -21,7 +21,7 @@ export default function FavoritesAndRecents({
         </div>
 
         {favorites.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
+          <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
             {t("favoritesEmpty")}
           </p>
         ) : (
@@ -78,7 +78,7 @@ export default function FavoritesAndRecents({
         </div>
 
         {recents.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
+          <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-600">
             {t("recentsEmpty")}
           </p>
         ) : (

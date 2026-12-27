@@ -119,7 +119,7 @@ function StopPicker({
             setOpen(true);
           }}
           placeholder={placeholder}
-          className="w-full bg-transparent text-start text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          className="w-full bg-transparent text-start text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none"
         />
         {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" aria-hidden="true" />}
       </div>
@@ -141,7 +141,7 @@ function StopPicker({
                   {getLocalizedStopName(stop, lang)}
                 </span>
                 {stop.stop_code && (
-                  <span className="shrink-0 font-mono text-[10px] text-slate-400">
+                  <span className="shrink-0 font-mono text-[10px] text-slate-600">
                     {stop.stop_code}
                   </span>
                 )}
@@ -220,6 +220,7 @@ export default function RoutePlanner({
   };
 
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
+  const arrowChar = isRtl ? "←" : "→";
 
   return (
     <div className="flex flex-col gap-3 text-start">
@@ -328,7 +329,7 @@ export default function RoutePlanner({
               className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
             >
               <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                <div className="font-mono text-sm font-bold text-slate-900">
+                <div dir="ltr" className="font-mono text-sm font-bold text-slate-900">
                   {formatShortTime(itinerary.departure_time)} →{" "}
                   {formatShortTime(itinerary.arrival_time)}
                 </div>
@@ -377,12 +378,14 @@ export default function RoutePlanner({
                       </span>
                       <div className="min-w-0 flex-1 text-xs">
                         <p className="truncate font-semibold text-slate-800">
-                          {getLocalizedStopName(leg.from_stop, lang)} →{" "}
+                          {getLocalizedStopName(leg.from_stop, lang)} {arrowChar}{" "}
                           {getLocalizedStopName(leg.to_stop, lang)}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-slate-500">
-                          {formatShortTime(leg.departure_time)}–{formatShortTime(leg.arrival_time)} ·{" "}
-                          {t("stopsLegCount", { n: leg.stops_count })}
+                        <p className="mt-0.5 text-[11px] text-slate-600">
+                          <span dir="ltr">
+                            {formatShortTime(leg.departure_time)}–{formatShortTime(leg.arrival_time)}
+                          </span>{" "}
+                          · {t("stopsLegCount", { n: leg.stops_count })}
                         </p>
                       </div>
                     </button>

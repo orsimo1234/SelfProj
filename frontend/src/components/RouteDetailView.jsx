@@ -63,7 +63,7 @@ export default function RouteDetailView({
           type="button"
           onClick={onClose}
           aria-label={t("close")}
-          className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          className="rounded-lg p-1 text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

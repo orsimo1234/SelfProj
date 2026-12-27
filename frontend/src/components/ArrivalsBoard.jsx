@@ -132,7 +132,7 @@ export default function ArrivalsBoard({
               className={`rounded-lg p-1.5 transition ${
                 isFavorite
                   ? "bg-amber-50 text-amber-500 hover:bg-amber-100"
-                  : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-800"
               }`}
             >
               <Star
@@ -221,7 +221,7 @@ export default function ArrivalsBoard({
                       <p className="truncate text-sm font-medium text-slate-800">
                         {getLocalizedHeadsign(item, lang)}
                       </p>
-                      <p className="font-mono text-[11px] text-slate-500">
+                      <p dir="ltr" className="w-fit font-mono text-[11px] text-slate-600">
                         {formatShortTime(item.arrival_time)}
                       </p>
                     </div>

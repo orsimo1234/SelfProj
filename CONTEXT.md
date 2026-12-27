@@ -605,3 +605,25 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 12 — Commit 23:** Add `Vitest` + React Testing Library tests for search, arrivals, mode toggle, planner, and i18n.
+
+---
+
+## Session 24 — 2026-12-27 (Day 12 — Commit 24: QA Polish — RTL Mirroring, Contrast & Mobile Sheet)
+
+### Summary & Decisions
+- Completed **Phase 5: Testing & Quality Assurance** (all Commits 21–24):
+  - **RTL mirroring:** Updated `MapCanvas.jsx` so Leaflet zoom controls mirror dynamically (`bottomleft` in RTL, `bottomright` in LTR) avoiding overlap with the side panel. Updated `RoutePlanner.jsx` to mirror stop arrows (`←` in RTL, `→` in LTR) and isolate numeric time ranges with `dir="ltr"`. Isolated arrival time in `ArrivalsBoard.jsx` with `dir="ltr"`.
+  - **WCAG AA contrast & focus:** Replaced low-contrast `text-slate-400` / `placeholder:text-slate-400` labels and hints with `text-slate-600` / `placeholder:text-slate-500` across `SearchBar`, `RoutePlanner`, `ArrivalsBoard`, `RouteDetailView`, and `FavoritesAndRecents`; added visible `focus-visible` rings on key interactive controls (`FloatingHeader`, `ModeToggle`, `ResponsivePanel`, `SearchBar`, `RouteDetailView`).
+  - **Mobile bottom sheet:** Enlarged touch target on the handle (`min-h-11`), added `overscroll-contain` scroll containment, and adjusted expanded sheet height (`h-[64dvh] max-h-[72dvh]`) with `pb-6` breathing room.
+
+### Verification Results
+- Backend `pytest -v`: **29 passed**, 0 failed, 0 skipped.
+- Frontend `npm test`: **5 test files / 9 tests passed**, 0 failed, 0 skipped.
+- Frontend `npm run build`: exited `0` cleanly.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 12 — Commit 24:** QA polish for RTL layout mirroring, contrast, and responsive sheet behavior.
+
+### Next Steps (For Next Session)
+1. Commit Day 12 — Commit 24 changes: `fix(qa): polish RTL layout mirroring, contrast, and responsive sheet behavior`.
+2. Start **Phase 6 — Day 13 — Commit 25**: Finalize dev (`he`) vs prod (`en`) `DEFAULT_LANG` configs and perform security/Git tracking audit.

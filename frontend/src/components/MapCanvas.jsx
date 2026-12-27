@@ -21,9 +21,10 @@ export default function MapCanvas({
   onViewportChange,
   onSelectStop,
 }) {
-  const { lang, t } = useI18n();
+  const { lang, isRtl, t } = useI18n();
   const containerRef = useRef(null);
   const mapRef = useRef(null);
+  const zoomControlRef = useRef(null);
   const stopsLayerRef = useRef(null);
   const routeLayerRef = useRef(null);
   const viewportCallbackRef = useRef(onViewportChange);
@@ -54,7 +55,7 @@ export default function MapCanvas({
       attribution: OSM_ATTRIBUTION,
     }).addTo(map);
 
-    L.control.zoom({ position: "bottomright" }).addTo(map);
+    zoomControlRef.current = L.control.zoom({ position: isRtl ? "bottomleft" : "bottomright" }).addTo(map);
 
     routeLayerRef.current = L.layerGroup().addTo(map);
     stopsLayerRef.current = L.layerGroup().addTo(map);
@@ -87,12 +88,21 @@ export default function MapCanvas({
       map.off("moveend zoomend", emitViewport);
       map.remove();
       mapRef.current = null;
+      zoomControlRef.current = null;
       routeLayerRef.current = null;
       stopsLayerRef.current = null;
     };
     // Initialize map once; subsequent updates run in dedicated effects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const zoomControl = zoomControlRef.current;
+    if (!zoomControl) {
+      return;
+    }
+    zoomControl.setPosition(isRtl ? "bottomleft" : "bottomright");
+  }, [isRtl]);
 
   useEffect(() => {
     const map = mapRef.current;

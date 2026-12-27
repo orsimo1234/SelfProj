@@ -100,7 +100,7 @@ export default function SearchBar({ onSelectStop, onSelectRoute }) {
           }}
           placeholder={t("searchPlaceholder")}
           aria-label={t("searchPlaceholder")}
-          className="w-full bg-transparent text-start text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+          className="w-full bg-transparent text-start text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none"
         />
         {loading ? (
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-blue-600" aria-hidden="true" />
@@ -109,7 +109,7 @@ export default function SearchBar({ onSelectStop, onSelectRoute }) {
             type="button"
             onClick={handleClear}
             aria-label={t("clearSearch")}
-            className="rounded-full p-0.5 text-slate-400 transition hover:bg-slate-200 hover:text-slate-600"
+            className="rounded-full p-0.5 text-slate-600 transition hover:bg-slate-200 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -137,7 +137,7 @@ export default function SearchBar({ onSelectStop, onSelectRoute }) {
 
           {results.routes.length > 0 && (
             <div className="border-b border-slate-100 p-2">
-              <p className="px-2 pb-1 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <p className="px-2 pb-1 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                 {t("linesSection")}
               </p>
               {results.routes.map((route) => (
@@ -163,7 +163,7 @@ export default function SearchBar({ onSelectStop, onSelectRoute }) {
 
           {results.stops.length > 0 && (
             <div className="p-2">
-              <p className="px-2 pb-1 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+              <p className="px-2 pb-1 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                 {t("stopsSection")}
               </p>
               {results.stops.map((stop) => (

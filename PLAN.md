@@ -93,7 +93,7 @@
 ### Day 12 — Frontend Automated Testing (`Vitest`) & QA Polish
 - [x] **Commit 23:** Add `Vitest` + React Testing Library tests for `SearchBar`, `ArrivalsBoard`, `ModeToggle` (fallback badge), `RoutePlanner`, and RTL/LTR direction switching.
   - **Commit Message:** `test(frontend): add Vitest component tests for search, arrivals, mode toggle, and i18n`
-- [ ] **Commit 24:** Resolve any defects uncovered during QA, refine mobile bottom-sheet ergonomics, verify WCAG AA contrast, and confirm clean RTL mirroring across all views.
+- [x] **Commit 24:** Resolve any defects uncovered during QA, refine mobile bottom-sheet ergonomics, verify WCAG AA contrast, and confirm clean RTL mirroring across all views.
   - **Commit Message:** `fix(qa): polish RTL layout mirroring, contrast, and responsive sheet behavior`
 
 ---

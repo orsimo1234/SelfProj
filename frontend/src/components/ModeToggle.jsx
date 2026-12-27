@@ -22,7 +22,7 @@ export default function ModeToggle({
           role="radio"
           aria-checked={mode === "static"}
           onClick={() => onChange?.("static")}
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition ${
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
             mode === "static"
               ? "bg-white text-slate-900 shadow-sm"
               : "text-slate-600 hover:text-slate-900"
@@ -37,7 +37,7 @@ export default function ModeToggle({
           role="radio"
           aria-checked={mode === "live"}
           onClick={() => onChange?.("live")}
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition ${
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
             mode === "live"
               ? "bg-white text-slate-900 shadow-sm"
               : "text-slate-600 hover:text-slate-900"
