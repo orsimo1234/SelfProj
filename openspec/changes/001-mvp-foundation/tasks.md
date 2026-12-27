@@ -32,7 +32,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 
 ## Phase 5: Testing & Quality Assurance
 - [x] Write backend `pytest` unit tests (GTFS parsing, after-midnight, 0/1-transfer routing)
-- [ ] Write backend `pytest` integration tests (FastAPI endpoints, viewport limits, Live fallback)
+- [x] Write backend `pytest` integration tests (FastAPI endpoints, viewport limits, Live fallback)
 - [ ] Write frontend `Vitest` tests (search, arrivals, mode toggle, RTL/LTR switching)
 - [ ] Fix QA bugs and polish RTL mirroring, accessibility contrast & responsiveness
 

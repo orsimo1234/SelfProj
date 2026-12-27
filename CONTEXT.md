@@ -577,3 +577,16 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 11 — Commit 21:** Add `pytest` unit tests for GTFS parsing, calendars, `seed_db.py`, and `trim_gtfs.py`.
+
+---
+
+## Session 22 — 2026-12-27 (Day 11 — Commit 22: Backend `pytest` Integration Tests)
+
+### Summary & Decisions
+- Created `backend/tests/test_api_integration.py` testing all FastAPI endpoints end-to-end against isolated seeded temporary SQLite DBs: `/health` (connected & `not_initialized`), `/config` + CORS, `/stops` (viewport bbox, zoom guard, cap, `422`), `/search` (HE/EN, ranking, `%` safety, `422`), `/routes/{route_id}` (`shape` & `stops` fallback, `404`), `/stops/{stop_id}/arrivals` (Israeli calendars, after-midnight normalization, `404`/`422`), Live-to-Static fallback via `httpx.MockTransport` (`live`, `live_api_timeout`, `live_api_error`, `no_live_data`, `live_parse_error`), and `/plan` (0-transfer, 1-transfer same-stop, 1-transfer walking `192m`, Saturday empty, `400`/`404`).
+
+### Verification Results
+- `pytest -v`: full backend unit + integration suite passed (0 failures, 0 skipped).
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 11 — Commit 22:** Add `pytest` integration tests for API endpoints and live fallback.
