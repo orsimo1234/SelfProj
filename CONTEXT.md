@@ -590,3 +590,18 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 11 — Commit 22:** Add `pytest` integration tests for API endpoints and live fallback.
+
+---
+
+## Session 23 — 2026-12-27 (Day 12 — Commit 23: Frontend `Vitest` Component Tests)
+
+### Summary & Decisions
+- Installed `vitest`, `jsdom`, `@testing-library/react`, `@testing-library/jest-dom`, and `@testing-library/user-event` in `frontend/`.
+- Added `"test": "vitest run"` and `"test:watch": "vitest"` to `frontend/package.json` and configured `test` in `frontend/vite.config.js` with `jsdom` + `src/__tests__/setup.js`.
+- Created 5 component test suites covering `SearchBar`, `ArrivalsBoard`, `ModeToggle`, `RoutePlanner`, and `I18nContext`/dictionaries.
+
+### Verification Results
+- `npm test`: all 5 Vitest test files passed (0 failures, 0 skipped).
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 12 — Commit 23:** Add `Vitest` + React Testing Library tests for search, arrivals, mode toggle, planner, and i18n.
