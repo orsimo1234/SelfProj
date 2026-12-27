@@ -540,3 +540,25 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 10 — Commit 19:** Implement `I18nContext` (`he.json`, `en.json`), instant toggle, and `DEFAULT_LANG` initialization.
+
+---
+
+## Session 20 — 2026-12-27 (Day 10 — Commit 20: Unified Error Banners, Loading Skeletons & Map-to-Sheet Sync)
+
+### Summary & Decisions
+- Completed **Phase 4: Integration** (all Commits 17–20):
+  - Created `frontend/src/components/ErrorBanner.jsx` (`role="alert"`, Retry & Dismiss actions) and `frontend/src/components/LoadingSkeleton.jsx` (`row` and `card` variants).
+  - Updated `ArrivalsBoard.jsx`, `RouteDetailView.jsx`, `RoutePlanner.jsx`, and `App.jsx` to use unified loading skeletons and retryable error banners.
+  - Updated `MapCanvas.jsx` to accept the full `selectedStop` object (keeping stops chosen via Search/Favorites/Planner highlighted even outside the current viewport fetch) and handle `resize` via `map.invalidateSize()`.
+  - Restarted the live FastAPI backend daemon on port `8001` so `LiveStrideProvider` is active alongside the frontend.
+
+### Verification Results
+- `npm run build` exited `0` cleanly.
+- Verified live `GET http://127.0.0.1:8001/api/stops/S_HOLON_MALL/arrivals?mode=live` returns HTTP `200` (`live` or graceful `fallback`, never `500`).
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 10 — Commit 20:** Complete unified error banners, loading skeletons, and map-to-sheet synchronization.
+
+### Next Steps (For Next Session)
+1. Commit Day 10 — Commit 20 changes: `feat(integration): wire end-to-end loading, error handling, and localized data rendering`.
+2. Start **Phase 5 — Day 11 — Commit 21**: Add `pytest` unit tests for GTFS time parsing (`>= 24:00:00`), weekday/weekend calendar filtering, `seed_db.py`, and `trim_gtfs.py`.

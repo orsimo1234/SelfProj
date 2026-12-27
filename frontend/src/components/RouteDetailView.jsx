@@ -1,5 +1,7 @@
-import { ArrowLeft, ArrowRight, Loader2, MapPin, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, MapPin, X } from "lucide-react";
 import { useI18n } from "../i18n/I18nContext";
+import ErrorBanner from "./ErrorBanner";
+import LoadingSkeleton from "./LoadingSkeleton";
 import {
   getLocalizedHeadsign,
   getLocalizedRouteName,
@@ -13,6 +15,7 @@ export default function RouteDetailView({
   activeDirectionIndex,
   onChangeDirection,
   onSelectStop,
+  onRetry,
   onClose,
 }) {
   const { lang, isRtl, t } = useI18n();
@@ -66,18 +69,9 @@ export default function RouteDetailView({
         </button>
       </div>
 
-      {loading && (
-        <div className="flex items-center gap-2 py-4 text-xs text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin text-blue-600" aria-hidden="true" />
-          <span>{t("loadingRoute")}</span>
-        </div>
-      )}
+      {loading && <LoadingSkeleton rows={5} variant="row" />}
 
-      {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
-          {error}
-        </div>
-      )}
+      {error && <ErrorBanner message={error} onRetry={onRetry} />}
 
       {directions.length > 1 && (
         <div className="flex gap-1.5 rounded-xl bg-slate-100 p-1">

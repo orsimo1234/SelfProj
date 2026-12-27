@@ -28,7 +28,7 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 - [x] Implement `LiveStrideProvider` + timeout + automatic Static fallback
 - [x] Implement runtime Static/Live mode toggle & status/fallback badge
 - [x] Implement Hebrew (RTL) / English (LTR) i18n + `DEFAULT_LANG` config
-- [ ] Wire unified error states, loading skeletons, and full end-to-end integration
+- [x] Wire unified error states, loading skeletons, and full end-to-end integration
 
 ## Phase 5: Testing & Quality Assurance
 - [ ] Write backend `pytest` unit tests (GTFS parsing, after-midnight, 0/1-transfer routing)

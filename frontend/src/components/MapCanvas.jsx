@@ -14,7 +14,7 @@ export default function MapCanvas({
   center = DEFAULT_CENTER,
   zoom = DEFAULT_ZOOM,
   stops = [],
-  selectedStopId = null,
+  selectedStop = null,
   activeRoute = null,
   activeDirectionIndex = 0,
   focusTarget = null,
@@ -77,7 +77,13 @@ export default function MapCanvas({
     mapRef.current = map;
     emitViewport();
 
+    const handleResize = () => {
+      map.invalidateSize();
+    };
+    window.addEventListener("resize", handleResize);
+
     return () => {
+      window.removeEventListener("resize", handleResize);
       map.off("moveend zoomend", emitViewport);
       map.remove();
       mapRef.current = null;
@@ -155,8 +161,14 @@ export default function MapCanvas({
     }
     layer.clearLayers();
 
-    stops.forEach((stop) => {
-      const isSelected = stop.stop_id === selectedStopId;
+    // Ensure a stop chosen from Search/Favorites/Planner stays highlighted even outside current viewport fetch.
+    const renderedStops =
+      selectedStop && !stops.some((stop) => stop.stop_id === selectedStop.stop_id)
+        ? [...stops, selectedStop]
+        : stops;
+
+    renderedStops.forEach((stop) => {
+      const isSelected = Boolean(selectedStop && stop.stop_id === selectedStop.stop_id);
       const marker = L.circleMarker([stop.stop_lat, stop.stop_lon], {
         radius: isSelected ? 9 : 6,
         color: isSelected ? "#1D4ED8" : "#FFFFFF",
@@ -180,7 +192,7 @@ export default function MapCanvas({
 
       marker.addTo(layer);
     });
-  }, [stops, selectedStopId, lang]);
+  }, [stops, selectedStop, lang]);
 
   return (
     <div

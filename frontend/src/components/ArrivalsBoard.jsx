@@ -9,6 +9,8 @@ import {
   Star,
 } from "lucide-react";
 import { useI18n } from "../i18n/I18nContext";
+import ErrorBanner from "./ErrorBanner";
+import LoadingSkeleton from "./LoadingSkeleton";
 import {
   fetchStopArrivals,
   getLocalizedHeadsign,
@@ -175,18 +177,14 @@ export default function ArrivalsBoard({
         )}
       </div>
 
-      {loading && !data && (
-        <div className="space-y-2 py-2">
-          {[0, 1, 2].map((idx) => (
-            <div key={idx} className="h-12 animate-pulse rounded-xl bg-slate-100" />
-          ))}
-        </div>
-      )}
+      {loading && !data && <LoadingSkeleton rows={4} variant="row" />}
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
-          {error}
-        </div>
+        <ErrorBanner
+          message={error}
+          onRetry={() => setRefreshTick((tick) => tick + 1)}
+          onDismiss={() => setError(null)}
+        />
       )}
 
       {!loading && !error && data?.arrivals?.length === 0 && (

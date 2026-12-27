@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, MapPin, Server, ZoomIn } from "lucide-react";
 import ArrivalsBoard from "./components/ArrivalsBoard";
+import ErrorBanner from "./components/ErrorBanner";
 import FavoritesAndRecents from "./components/FavoritesAndRecents";
 import FloatingHeader from "./components/FloatingHeader";
 import MapCanvas from "./components/MapCanvas";
@@ -34,6 +35,8 @@ export default function App() {
   const [activeDirectionIndex, setActiveDirectionIndex] = useState(0);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeError, setRouteError] = useState(null);
+  const [routeRetryTick, setRouteRetryTick] = useState(0);
+  const [bootstrapTick, setBootstrapTick] = useState(0);
   const [minStopZoom, setMinStopZoom] = useState(13);
   const [maxViewportStops, setMaxViewportStops] = useState(150);
   const [panelExpanded, setPanelExpanded] = useState(false);
@@ -94,7 +97,7 @@ export default function App() {
 
     loadInitialStatus();
     return () => controller.abort();
-  }, [applyServerDefaultLang]);
+  }, [applyServerDefaultLang, bootstrapTick]);
 
   useEffect(() => {
     if (!selectedRouteId) {
@@ -123,7 +126,7 @@ export default function App() {
       });
 
     return () => controller.abort();
-  }, [selectedRouteId, t]);
+  }, [selectedRouteId, routeRetryTick, t]);
 
   const handleViewportChange = useCallback((nextViewport) => {
     setViewport(nextViewport);
@@ -214,7 +217,7 @@ export default function App() {
         center={mapCenter}
         zoom={mapZoom}
         stops={viewportStops}
-        selectedStopId={selectedStop?.stop_id ?? null}
+        selectedStop={selectedStop}
         activeRoute={activeRoute}
         activeDirectionIndex={activeDirectionIndex}
         focusTarget={focusTarget}
@@ -287,12 +290,21 @@ export default function App() {
             activeDirectionIndex={activeDirectionIndex}
             onChangeDirection={setActiveDirectionIndex}
             onSelectStop={handleSelectStop}
+            onRetry={() => setRouteRetryTick((tick) => tick + 1)}
             onClose={() => setSelectedRouteId(null)}
           />
         ) : (
           <div className="text-start">
             <h1 className="text-lg font-bold tracking-tight text-slate-900">{t("title")}</h1>
             <p className="mt-0.5 text-xs text-slate-600">{t("subtitle")}</p>
+
+            {hasError && (
+              <ErrorBanner
+                className="mt-3"
+                message={t("bootstrapError")}
+                onRetry={() => setBootstrapTick((tick) => tick + 1)}
+              />
+            )}
 
             <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
               <span

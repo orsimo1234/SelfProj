@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { useDebounce } from "../hooks/useDebounce";
 import { useI18n } from "../i18n/I18nContext";
+import ErrorBanner from "./ErrorBanner";
+import LoadingSkeleton from "./LoadingSkeleton";
 import {
   fetchTripPlan,
   getLocalizedStopName,
@@ -302,10 +304,14 @@ export default function RoutePlanner({
       </form>
 
       {error && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs text-rose-700">
-          {error}
-        </div>
+        <ErrorBanner
+          message={error}
+          onRetry={origin && destination ? handleSearch : undefined}
+          onDismiss={() => setError(null)}
+        />
       )}
+
+      {loading && <LoadingSkeleton rows={2} variant="card" />}
 
       {!loading && plan?.itineraries?.length === 0 && (
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-4 text-xs text-slate-600">
