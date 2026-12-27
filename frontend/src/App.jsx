@@ -52,6 +52,12 @@ const COPY = {
     sourceStatic: "לוח זמנים סטטי",
     sourceLive: "זמן אמת (Live API)",
     sourceFallback: "אין חיבור חי — מוצג לוח זמנים סטטי",
+    badgeFallbackShort: "גיבוי",
+    fallbackReason_live_api_timeout: "פסק זמן ב-API",
+    fallbackReason_live_api_error: "שגיאה ב-API",
+    fallbackReason_live_parse_error: "תגובה לא תקינה",
+    fallbackReason_no_live_data: "אין נתונים חיים",
+    fallbackReason_live_provider_not_configured: "ספק חי לא מוגדר",
     arrivalsError: "שגיאה בטעינת הגעות",
     noArrivals: "אין הגעות קרובות לתחנה זו",
     arrivingNow: "עכשיו",
@@ -121,6 +127,12 @@ const COPY = {
     sourceStatic: "Static Schedule",
     sourceLive: "Live API",
     sourceFallback: "Live Unavailable — Showing Static Schedule",
+    badgeFallbackShort: "Fallback",
+    fallbackReason_live_api_timeout: "API timeout",
+    fallbackReason_live_api_error: "API error",
+    fallbackReason_live_parse_error: "Malformed payload",
+    fallbackReason_no_live_data: "No live data",
+    fallbackReason_live_provider_not_configured: "Live provider unconfigured",
     arrivalsError: "Failed to load arrivals",
     noArrivals: "No upcoming arrivals for this stop",
     arrivingNow: "Now",
@@ -161,6 +173,7 @@ const COPY = {
 export default function App() {
   const [lang, setLang] = useState(APP_CONFIG.defaultLang);
   const [dataMode, setDataMode] = useState(APP_CONFIG.defaultDataMode);
+  const [activeDataSource, setActiveDataSource] = useState(APP_CONFIG.defaultDataMode);
   const [mapCenter] = useState([32.025, 34.785]);
   const [mapZoom] = useState(14);
   const [focusTarget, setFocusTarget] = useState(null);
@@ -236,7 +249,18 @@ export default function App() {
     }
 
     loadInitialStatus();
-    return () => controller.abort();
+    const handleChangeDataMode = useCallback((nextMode) => {
+    setDataMode(nextMode);
+    if (nextMode === "static") {
+      setActiveDataSource("static");
+    }
+  }, []);
+
+  const handleDataSourceChange = useCallback(({ dataSource }) => {
+    setActiveDataSource(dataSource);
+  }, []);
+
+  return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -265,7 +289,18 @@ export default function App() {
         setRouteLoading(false);
       });
 
-    return () => controller.abort();
+    const handleChangeDataMode = useCallback((nextMode) => {
+    setDataMode(nextMode);
+    if (nextMode === "static") {
+      setActiveDataSource("static");
+    }
+  }, []);
+
+  const handleDataSourceChange = useCallback(({ dataSource }) => {
+    setActiveDataSource(dataSource);
+  }, []);
+
+  return () => controller.abort();
   }, [selectedRouteId, labels.routeError]);
 
   const handleViewportChange = useCallback((nextViewport) => {
@@ -340,6 +375,17 @@ export default function App() {
     setPanelExpanded(true);
   }, []);
 
+  const handleChangeDataMode = useCallback((nextMode) => {
+    setDataMode(nextMode);
+    if (nextMode === "static") {
+      setActiveDataSource("static");
+    }
+  }, []);
+
+  const handleDataSourceChange = useCallback(({ dataSource }) => {
+    setActiveDataSource(dataSource);
+  }, []);
+
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-slate-100">
       <MapCanvas
@@ -359,8 +405,9 @@ export default function App() {
         labels={labels}
         lang={lang}
         dataMode={dataMode}
+        activeDataSource={selectedStop ? activeDataSource : dataMode}
         onToggleLang={() => setLang((prev) => (prev === "he" ? "en" : "he"))}
-        onToggleDataMode={() => setDataMode((prev) => (prev === "static" ? "live" : "static"))}
+        onChangeDataMode={handleChangeDataMode}
         onOpenPlanner={() => handleOpenPlanner(selectedStop)}
         onSelectStop={(stop) => handleSelectStop(stop, { trackRecent: true })}
         onSelectRoute={(route) => handleSelectRoute(route, { trackRecent: true })}
@@ -413,7 +460,11 @@ export default function App() {
             onToggleFavorite={toggleFavorite}
             onPlanFromStop={handleOpenPlanner}
             onSelectRouteById={handleSelectRouteById}
-            onBack={() => setSelectedStop(null)}
+            onDataSourceChange={handleDataSourceChange}
+            onBack={() => {
+              setSelectedStop(null);
+              setActiveDataSource(dataMode);
+            }}
           />
         ) : selectedRouteId ? (
           <RouteDetailView

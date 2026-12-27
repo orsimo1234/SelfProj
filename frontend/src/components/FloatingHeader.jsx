@@ -1,12 +1,14 @@
-import { Globe, Radio, Route } from "lucide-react";
+import { Globe, Route } from "lucide-react";
+import ModeToggle from "./ModeToggle";
 import SearchBar from "./SearchBar";
 
 export default function FloatingHeader({
   labels,
   lang,
   dataMode,
+  activeDataSource,
   onToggleLang,
-  onToggleDataMode,
+  onChangeDataMode,
   onOpenPlanner,
   onSelectStop,
   onSelectRoute,
@@ -21,18 +23,13 @@ export default function FloatingHeader({
           onSelectRoute={onSelectRoute}
         />
 
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onToggleDataMode}
-            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-200"
-          >
-            <Radio
-              className={`h-3.5 w-3.5 ${dataMode === "live" ? "text-emerald-600" : "text-slate-500"}`}
-              aria-hidden="true"
-            />
-            <span>{dataMode === "live" ? labels.modeLive : labels.modeStatic}</span>
-          </button>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <ModeToggle
+            mode={dataMode}
+            activeDataSource={activeDataSource}
+            onChange={onChangeDataMode}
+            labels={labels}
+          />
 
           <div className="flex items-center gap-1.5">
             <button

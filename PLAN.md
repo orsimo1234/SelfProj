@@ -71,7 +71,7 @@
 ### Day 9 — Live Open Bus Stride Provider & Runtime Toggle
 - [x] **Commit 17:** Implement `LiveStrideProvider` (`httpx` async client with 3s timeout) querying Open Bus Stride API and automatic graceful fallback to `StaticSQLiteProvider` in `ProviderManager`.
   - **Commit Message:** `feat(live): implement LiveStrideProvider with timeout and static fallback`
-- [ ] **Commit 18:** Add runtime `ModeToggle` (`Static` / `Live`) in the frontend header, pass `mode` query param to `/arrivals`, and display live/static/fallback status badge.
+- [x] **Commit 18:** Add runtime `ModeToggle` (`Static` / `Live`) in the frontend header, pass `mode` query param to `/arrivals`, and display live/static/fallback status badge.
   - **Commit Message:** `feat(ui): add runtime Static/Live mode toggle and fallback status badge`
 
 ### Day 10 — Bilingual i18n (Hebrew RTL / English LTR) & Full Integration

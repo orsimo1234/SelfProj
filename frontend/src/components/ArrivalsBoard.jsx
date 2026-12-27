@@ -34,6 +34,7 @@ export default function ArrivalsBoard({
   onToggleFavorite,
   onPlanFromStop,
   onSelectRouteById,
+  onDataSourceChange,
   onBack,
 }) {
   const [data, setData] = useState(null);
@@ -52,6 +53,10 @@ export default function ArrivalsBoard({
         .then((payload) => {
           setData(payload);
           setLoading(false);
+          onDataSourceChange?.({
+            dataSource: payload.data_source || "static",
+            fallbackReason: payload.fallback_reason || null,
+          });
         })
         .catch((err) => {
           if (err.name === "AbortError") {
@@ -61,7 +66,7 @@ export default function ArrivalsBoard({
           setLoading(false);
         });
     },
-    [stop?.stop_id, dataMode, labels.arrivalsError]
+    [stop?.stop_id, dataMode, labels.arrivalsError, onDataSourceChange]
   );
 
   useEffect(() => {
@@ -72,6 +77,10 @@ export default function ArrivalsBoard({
 
   const BackIcon = lang === "he" ? ArrowRight : ArrowLeft;
   const source = data?.data_source || "static";
+  const fallbackReason = data?.fallback_reason || null;
+  const fallbackReasonText = fallbackReason
+    ? labels[`fallbackReason_${fallbackReason}`] || fallbackReason
+    : null;
 
   let badgeClass = "bg-slate-100 text-slate-700";
   let badgeText = labels.sourceStatic;
@@ -80,7 +89,9 @@ export default function ArrivalsBoard({
     badgeText = labels.sourceLive;
   } else if (source === "fallback") {
     badgeClass = "bg-amber-50 text-amber-800 border border-amber-200";
-    badgeText = labels.sourceFallback;
+    badgeText = fallbackReasonText
+      ? `${labels.sourceFallback} (${fallbackReasonText})`
+      : labels.sourceFallback;
   }
 
   return (

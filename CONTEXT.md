@@ -510,3 +510,17 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 9 — Commit 17:** Implement `LiveStrideProvider` with timeout and automatic fallback to `StaticSQLiteProvider`.
+
+---
+
+## Session 18 — 2026-12-27 (Day 9 — Commit 18: Runtime ModeToggle & Fallback Status Badge)
+
+### Summary & Decisions
+- Created `frontend/src/components/ModeToggle.jsx` providing an accessible segmented `radiogroup` (`Static` / `Live`) and compact amber fallback warning badge when `mode === "live"` degrades to `"fallback"`.
+- Updated `FloatingHeader.jsx`, `ArrivalsBoard.jsx`, and `App.jsx` to sync `activeDataSource` live from `/arrivals` and display localized fallback reason labels (`live_api_timeout`, `live_api_error`, `live_parse_error`, `no_live_data`, `live_provider_not_configured`).
+
+### Verification Results
+- `npm run build` exited `0` cleanly.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 9 — Commit 18:** Add runtime `ModeToggle` (`Static` / `Live`) and fallback status badge.
