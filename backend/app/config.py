@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -20,7 +21,7 @@ class Settings(BaseSettings):
     )
 
     app_env: str = "development"
-    default_lang: Literal["he", "en"] = "he"
+    default_lang: Literal["he", "en"] | None = None
     default_data_mode: Literal["static", "live"] = "static"
     db_path: str = "data/moovit_lite.db"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
@@ -34,6 +35,15 @@ class Settings(BaseSettings):
     geocoding_enabled: bool = True
     geocoding_base_url: str = "https://photon.komoot.io/api/"
     geocoding_timeout_seconds: float = 2.0
+
+    @model_validator(mode="after")
+    def resolve_default_lang(self) -> "Settings":
+        """Default to English in production and Hebrew in local development when unset."""
+        if self.default_lang is None:
+            self.default_lang = (
+                "en" if self.app_env.strip().lower() == "production" else "he"
+            )
+        return self
 
     @property
     def cors_origins_list(self) -> list[str]:

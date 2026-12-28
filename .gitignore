@@ -1,8 +1,11 @@
-# Environment variables (never commit real .env files; keep .env.example tracked)
+# Environment variables (never commit real .env files; keep safe templates tracked)
 .env
 .env.*
 !.env.example
 !**/.env.example
+!.env.production.example
+!**/.env.production.example
+!frontend/.env.production
 
 # Local SQLite databases
 backend/data/*.db

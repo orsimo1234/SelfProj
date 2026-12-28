@@ -52,7 +52,7 @@ def list_viewport_stops(query: Annotated[ViewportQuery, Query()]) -> ViewportSto
 async def get_stop_arrivals(
     stop_id: str,
     mode: RequestedDataMode = Query(default="static"),
-    at: str | None = Query(default=None, description="Optional ISO datetime override"),
+    at: str | None = Query(default=None, max_length=40, description="Optional ISO datetime override"),
     limit: int = Query(default=10, ge=1, le=50),
     manager: ProviderManager = Depends(get_provider_manager),
 ) -> ArrivalsResponse:

@@ -17,16 +17,16 @@ router = APIRouter(prefix="/api", tags=["routing"])
 
 @router.get("/plan", response_model=PlanResponse)
 def get_trip_plan(
-    origin_stop_id: str | None = Query(default=None),
-    destination_stop_id: str | None = Query(default=None),
+    origin_stop_id: str | None = Query(default=None, max_length=64),
+    destination_stop_id: str | None = Query(default=None, max_length=64),
     origin_lat: float | None = Query(default=None, ge=-90.0, le=90.0),
     origin_lon: float | None = Query(default=None, ge=-180.0, le=180.0),
     origin_name: str | None = Query(default=None, max_length=120),
     destination_lat: float | None = Query(default=None, ge=-90.0, le=90.0),
     destination_lon: float | None = Query(default=None, ge=-180.0, le=180.0),
     destination_name: str | None = Query(default=None, max_length=120),
-    departure_time: str | None = Query(default=None, description="HH:MM or HH:MM:SS"),
-    date: str | None = Query(default=None, description="YYYY-MM-DD"),
+    departure_time: str | None = Query(default=None, max_length=16, description="HH:MM or HH:MM:SS"),
+    date: str | None = Query(default=None, max_length=16, description="YYYY-MM-DD"),
 ) -> PlanResponse:
     """Return top ranked transit itineraries between stops or geocoded places."""
     try:

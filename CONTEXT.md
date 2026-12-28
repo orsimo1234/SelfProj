@@ -702,3 +702,23 @@
   - Frontend i18n & UI (`he.json`, `en.json`, `RoutePlanner.jsx`): added `fastestBadge` and `totalWalkBadge` (`95` keys, 100% parity) displayed on itinerary cards for instant time-vs-walking comparison.
   - Synced `openspec/specs/routing-engine.md` and `openspec/specs/frontend-ui.md`; added `S_HOLON_MALL -> S_WOLFSON` via walk to `S_HOLON_HIT` + `R74` integration test.
   - Verified: `I18N_PARITY_OK 95`, backend `pytest -v` (**30 passed**), frontend `npm test` (**5 files / 11 tests passed**), `npm run build` exited `0`; restarted live backend on port `8001` and smoke-tested real GTFS `רוטשילד 50, ראשון לציון -> קניון חולון` (`1437ms`): Option 0 direct Line `77` + `716m` walk (`38m`, fastest) vs Option 4 low-walk `20 -> 73` (`49m`, `256m` total walk).
+
+---
+
+## Session 27 — 2026-12-28 (Day 13 — Commit 25: Dev/Prod `DEFAULT_LANG` Configs & Security Audit)
+
+### Summary & Decisions
+- Added safe production environment templates with zero secrets: `.env.production.example`, `backend/.env.production.example`, and `frontend/.env.production` (`VITE_DEFAULT_LANG=en`).
+- Updated `.gitignore` to allow safe `.env.production.example` and `frontend/.env.production` while keeping real `.env`/`.env.*`, `*.db`, and `*.zip` ignored.
+- Documented `GEOCODING_ENABLED`, `GEOCODING_BASE_URL`, and `GEOCODING_TIMEOUT_SECONDS` in `.env.example` and `backend/.env.example`.
+- Hardened `backend/app/config.py`: `default_lang` now resolves automatically via `@model_validator` to `"en"` when `APP_ENV=production` and `"he"` otherwise (explicit `DEFAULT_LANG` always wins).
+- Tightened CORS in `backend/app/main.py` for this stateless read-only API (`allow_credentials=False`, `allow_methods=["GET", "OPTIONS"]`, `allow_headers=["Accept", "Content-Type"]`) and added `max_length` query guards in `plan.py` and `stops.py`.
+- Added unit test `test_settings_default_lang_by_environment` in `backend/tests/test_db_and_gtfs_unit.py`.
+
+### Verification Results
+- Backend `pytest -v`: **31 passed, 1 warning**.
+- Frontend `npm test`: **5 test files / 11 tests passed** (unaffected by `frontend/.env.production`).
+- `git status --short -u` confirmed zero secrets, `.db`, or `.zip` files tracked.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 13 — Commit 25:** Finalize dev/prod `DEFAULT_LANG` configs and security audit.

@@ -298,3 +298,12 @@ def test_trim_gtfs_error_validation(tmp_path: Path) -> None:
     empty_dir.mkdir()
     with pytest.raises(ValueError):
         trim_gtfs_to_sqlite(empty_dir, tmp_path / "out.db", min_lat=32.1, max_lat=32.0)
+
+
+def test_settings_default_lang_by_environment() -> None:
+    from app.config import Settings
+
+    assert Settings(app_env="development", _env_file=None).default_lang == "he"
+    assert Settings(app_env="production", _env_file=None).default_lang == "en"
+    assert Settings(app_env="production", default_lang="he", _env_file=None).default_lang == "he"
+    assert Settings(app_env="development", default_lang="en", _env_file=None).default_lang == "en"
