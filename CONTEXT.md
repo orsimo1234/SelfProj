@@ -737,3 +737,13 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 13 — Commit 26:** Synchronize all `openspec/` specifications and `AGENT.md` with the final implemented system.
+
+---
+
+## Session 29 — 2026-12-28 (Day 14 — Commit 27: Comprehensive `README.md`)
+
+### Summary & Decisions
+- Wrote `README.md` documenting project features, architecture & request-cycle trust boundaries, tech stack, repository structure, setup & running instructions (both `seed_db.py` and Israeli MoT `trim_gtfs.py` with custom-port guidance), `DEFAULT_LANG` dev/prod config, Dual Data Mode (`Static` / `Live` + fallback contract), REST API summary table, testing/build commands, and Course Modules 4–7 compliance.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 14 — Commit 27:** Write comprehensive `README.md`.

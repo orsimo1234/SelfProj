@@ -107,7 +107,7 @@
   - **Commit Message:** `docs(openspec): synchronize specifications and framing with final implementation`
 
 ### Day 14 — Final `README.md` & Course Verification
-- [ ] **Commit 27:** Write comprehensive `README.md` covering project vision, architecture & request cycle, tech stack, setup & run steps (seed vs Israeli MoT GTFS trimmer), Dual Mode, `DEFAULT_LANG` config, and testing commands.
+- [x] **Commit 27:** Write comprehensive `README.md` covering project vision, architecture & request cycle, tech stack, setup & run steps (seed vs Israeli MoT GTFS trimmer), Dual Mode, `DEFAULT_LANG` config, and testing commands.
   - **Commit Message:** `docs(readme): write complete setup, architecture, and course guide README`
 - [ ] **Commit 28:** Run full end-to-end verification (`pytest`, `Vitest`, `npm run build`, live server smoke check), check off all remaining items in `PLAN.md` & `openspec/`, and write final `CONTEXT.md` session summary.
   - **Commit Message:** `chore(release): verify full test suite, production build, and finalize CONTEXT.md`
