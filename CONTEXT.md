@@ -747,3 +747,25 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 14 — Commit 27:** Write comprehensive `README.md`.
+
+---
+
+## Session 30 — 2026-12-28 (Day 14 — Commit 28: Final Release Verification — All 28/28 Commits Complete!)
+
+### Summary & Final Verification
+- All **6 Phases / 14 Days / 28 Commits** in `PLAN.md` and `openspec/changes/001-mvp-foundation/tasks.md` are now complete and checked off.
+- **Git & Security Audit:** `GIT_AUDIT_OK` — zero `.db`, `.sqlite`, `.zip`, real `.env`, `node_modules/`, `dist/`, or `.venv/` files tracked.
+- **i18n Parity:** `I18N_PARITY_OK 95` (`he.json` and `en.json` match 100%).
+- **Backend Automated Tests:** `pytest -v` → **31 passed, 1 warning** (`StarletteDeprecationWarning`).
+- **Frontend Automated Tests:** `npm test` → **5 test files / 11 tests passed**.
+- **Frontend Production Build:** `npm run build` exited `0` (with `frontend/.env.production` defaulting to `VITE_DEFAULT_LANG=en`).
+- **Live Server Smoke Check (`http://127.0.0.1:8001` on real Israeli MoT GTFS DB + CORS for `http://127.0.0.1:5174`):**
+  - `GET /api/health` → `200 OK` (`database: "connected"`, `stops_count: 3353`)
+  - `GET /api/config` → `200 OK` (`default_lang: "he"`, `default_data_mode: "static"`)
+  - `GET /api/stops` → `200 OK` (`count: 150`)
+  - `GET /api/search?q=HIT` → `200 OK` (`places: 1`)
+  - `GET /api/stops/15699/arrivals?mode=static&limit=5` → `200 OK` (`arrivals: 5`)
+  - `GET /api/plan` (`רוטשילד 50, ראשל"צ -> קניון חולון`) → `200 OK` (`itineraries: 5`, `fastest_min: 38`)
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 14 — Commit 28:** Full end-to-end verification, production build, and final `CONTEXT.md` summary.
