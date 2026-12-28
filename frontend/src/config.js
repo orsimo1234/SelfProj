@@ -1,4 +1,5 @@
-const normalizeLang = (rawLang) => (rawLang === "en" ? "en" : "he");
+import { normalizeLang } from "./utils/format";
+
 const normalizeMode = (rawMode) => (rawMode === "live" ? "live" : "static");
 const trimTrailingSlash = (url) => url.replace(/\/+$/, "");
 

@@ -80,7 +80,6 @@
   "walkToStop": "Walk to {stop} ({m}m, ~{n} min)",
   "walkToDest": "Walk to destination: {dest} ({m}m, ~{n} min)",
   "boardAndAlight": "Board at {from} → Get off at {to}",
-  "showJourneyOnMap": "Show route on map",
   "stopsLegCount": "{n} stops",
   "showLegStops": "Show {n} stops",
   "hideLegStops": "Hide stops",

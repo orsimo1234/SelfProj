@@ -15,6 +15,9 @@ function readStorage(key, fallbackValue) {
       return fallbackValue;
     }
     const parsed = JSON.parse(raw);
+    if (Array.isArray(fallbackValue) && !Array.isArray(parsed)) {
+      return fallbackValue;
+    }
     return parsed ?? fallbackValue;
   } catch {
     return fallbackValue;

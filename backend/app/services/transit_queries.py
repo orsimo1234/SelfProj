@@ -4,21 +4,16 @@ from pathlib import Path
 import sqlite3
 
 from app.config import settings
-from app.db import db_session, resolve_db_path
+from app.db import db_session
 from app.models import (
     RouteDetailResponse,
     RouteDirectionDetail,
-    RouteSummary,
     SearchResponse,
-    StopBase,
     ViewportQuery,
     ViewportStopsResponse,
 )
 from app.services.geocoding import normalize_search_tokens, tokens_match_hebrew
-
-
-class DatabaseNotInitializedError(Exception):
-    """Raised when a read endpoint is called before the SQLite database file exists."""
+from app.services.mappers import DatabaseNotInitializedError, require_db_path, row_to_route, row_to_stop
 
 
 class RouteNotFoundError(Exception):
@@ -28,29 +23,6 @@ class RouteNotFoundError(Exception):
 def _escape_like(value: str) -> str:
     """Escape SQL LIKE wildcards so user input is matched literally."""
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
-def _row_to_stop(row: sqlite3.Row) -> StopBase:
-    return StopBase(
-        stop_id=str(row["stop_id"]),
-        stop_code=row["stop_code"],
-        stop_name=str(row["stop_name"]),
-        stop_name_en=row["stop_name_en"],
-        stop_lat=float(row["stop_lat"]),
-        stop_lon=float(row["stop_lon"]),
-    )
-
-
-def _row_to_route(row: sqlite3.Row) -> RouteSummary:
-    return RouteSummary(
-        route_id=str(row["route_id"]),
-        agency_id=row["agency_id"],
-        route_short_name=str(row["route_short_name"]),
-        route_long_name=row["route_long_name"],
-        route_long_name_en=row["route_long_name_en"],
-        route_type=int(row["route_type"]),
-        route_color=str(row["route_color"] or "2563EB"),
-    )
 
 
 def get_stops_in_viewport(
@@ -67,9 +39,7 @@ def get_stops_in_viewport(
     if query.zoom < effective_min_zoom:
         return ViewportStopsResponse(stops=[], count=0, truncated=False, zoom_too_low=True)
 
-    resolved = resolve_db_path(db_path)
-    if not resolved.exists():
-        raise DatabaseNotInitializedError(f"Database file not found: {resolved}")
+    resolved = require_db_path(db_path)
 
     effective_limit = min(query.limit, effective_max_stops)
     with db_session(resolved) as conn:
@@ -87,7 +57,7 @@ def get_stops_in_viewport(
         ).fetchall()
 
     truncated = len(rows) > effective_limit
-    stops = [_row_to_stop(row) for row in rows[:effective_limit]]
+    stops = [row_to_stop(row) for row in rows[:effective_limit]]
     return ViewportStopsResponse(
         stops=stops,
         count=len(stops),
@@ -103,9 +73,7 @@ def search_transit(
     db_path: Path | str | None = None,
 ) -> SearchResponse:
     """Search stops and routes by Hebrew/English name, stop code, or route number."""
-    resolved = resolve_db_path(db_path)
-    if not resolved.exists():
-        raise DatabaseNotInitializedError(f"Database file not found: {resolved}")
+    resolved = require_db_path(db_path)
 
     cleaned = query_text.strip()
     escaped = _escape_like(cleaned)
@@ -174,34 +142,38 @@ def search_transit(
             ),
         ).fetchall()
 
-        stops = [_row_to_stop(row) for row in stop_rows]
+        stops = [row_to_stop(row) for row in stop_rows]
 
-        # Hebrew prefix-tolerant fallback (e.g. "המכון הטכנולוגי בחולון" -> matches "מכון טכנולוגי חולון").
-        # Only run when raw input contains word chars (preserves literal '%' wildcard behavior).
+        # Hebrew prefix-tolerant fallback (skip pure digits and literal wildcard-only input).
         query_tokens = normalize_search_tokens(cleaned)
-        if query_tokens and len(stops) < limit:
+        if query_tokens and not cleaned.isdigit() and len(stops) < limit:
             seen_ids = {s.stop_id for s in stops}
-            all_stops = conn.execute(
+            anchor_token = max(query_tokens, key=len)
+            anchor_like = f"%{_escape_like(anchor_token)}%"
+            candidate_stops = conn.execute(
                 """
                 SELECT stop_id, stop_code, stop_name, stop_name_en, stop_lat, stop_lon
                 FROM stops
+                WHERE stop_name LIKE ? ESCAPE '\\'
+                   OR COALESCE(stop_name_en, '') LIKE ? ESCAPE '\\'
                 ORDER BY stop_name ASC
-                """
+                """,
+                (anchor_like, anchor_like),
             ).fetchall()
-            for row in all_stops:
+            for row in candidate_stops:
                 sid = str(row["stop_id"])
                 if sid in seen_ids:
                     continue
                 combined = f"{row['stop_name']} {row['stop_name_en'] or ''} {row['stop_code'] or ''}"
                 if tokens_match_hebrew(cleaned, combined):
-                    stops.append(_row_to_stop(row))
+                    stops.append(row_to_stop(row))
                     seen_ids.add(sid)
                     if len(stops) >= limit:
                         break
 
     return SearchResponse(
         stops=stops,
-        routes=[_row_to_route(row) for row in route_rows],
+        routes=[row_to_route(row) for row in route_rows],
     )
 
 
@@ -211,9 +183,7 @@ def get_route_detail(
     db_path: Path | str | None = None,
 ) -> RouteDetailResponse:
     """Return route metadata, ordered stops per direction, and polyline coordinates."""
-    resolved = resolve_db_path(db_path)
-    if not resolved.exists():
-        raise DatabaseNotInitializedError(f"Database file not found: {resolved}")
+    resolved = require_db_path(db_path)
 
     with db_session(resolved) as conn:
         route_row = conn.execute(
@@ -271,7 +241,7 @@ def get_route_detail(
                 """,
                 (rep_trip["trip_id"],),
             ).fetchall()
-            ordered_stops = [_row_to_stop(row) for row in stop_rows]
+            ordered_stops = [row_to_stop(row) for row in stop_rows]
 
             shape_id = (rep_trip["shape_id"] or "").strip()
             shape_rows: list[sqlite3.Row] = []
@@ -306,7 +276,7 @@ def get_route_detail(
             )
 
     return RouteDetailResponse(
-        route=_row_to_route(route_row),
+        route=row_to_route(route_row),
         polyline=directions[0].polyline if directions else [],
         directions=directions,
     )

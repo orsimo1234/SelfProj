@@ -2,13 +2,15 @@
 
 import sqlite3
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.db import db_session
 from app.models import ClientConfigResponse, HealthResponse
 from app.routers import plan_router, routes_router, search_router, stops_router
+from app.services.mappers import DatabaseNotInitializedError
 
 
 app = FastAPI(title="Moovit Lite API", version="0.1.0")
@@ -25,6 +27,15 @@ app.include_router(stops_router)
 app.include_router(search_router)
 app.include_router(routes_router)
 app.include_router(plan_router)
+
+
+@app.exception_handler(DatabaseNotInitializedError)
+def handle_db_not_initialized(_request: Request, _exc: DatabaseNotInitializedError) -> JSONResponse:
+    """Return consistent 503 response when the SQLite database file is missing."""
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Transit database is not initialized."},
+    )
 
 
 @app.get("/api/health", response_model=HealthResponse, tags=["system"])

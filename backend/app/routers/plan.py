@@ -5,7 +5,6 @@ from fastapi import APIRouter, HTTPException, Query
 from app.models import PlanResponse
 from app.providers import StopNotFoundError
 from app.services import (
-    DatabaseNotInitializedError,
     InvalidRoutingEndpointError,
     InvalidRoutingTimeError,
     SameOriginDestinationError,
@@ -50,8 +49,3 @@ def get_trip_plan(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except StopNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except DatabaseNotInitializedError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Transit database is not initialized.",
-        ) from exc

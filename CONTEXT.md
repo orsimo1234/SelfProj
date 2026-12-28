@@ -769,3 +769,27 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 14 — Commit 28:** Full end-to-end verification, production build, and final `CONTEXT.md` summary.
+
+---
+
+## Session 31 — 2026-12-28 (Code Quality, DRY Refactor & Bug-Fix Audit)
+
+### Summary of Fixes & Refactors
+- **Backend shared modules (DRY & maintainability):**
+  - Created `backend/app/services/geo.py` (`haversine_meters`, `is_in_corridor`, corridor bounds), `backend/app/services/mappers.py` (`DEFAULT_ROUTE_COLOR`, `DatabaseNotInitializedError`, `require_db_path`, `row_to_stop`, `row_to_route`, `get_stop_by_id`), and `backend/app/services/routing_geometry.py` (`enrich_itineraries_geometry` extracted from `routing.py`).
+  - Removed ~430 lines of dead legacy single-pair routing code from `routing.py` (`find_direct_itineraries`, `find_one_transfer_itineraries`, `_search_pairs`), consolidated duplicate endpoint spatial queries into `_resolve_endpoint_candidates`, replaced the full `stops` table scan in 1-transfer search with a bbox query + `~400m` spatial grid dict, added identical-coordinate `400` validation, and fixed `global_min_board > upper_bound` early return.
+  - Fixed `LiveStrideProvider._parse_arrival_datetime` timezone bug (converting tz-aware ISO timestamps to local naive time instead of UTC so valid live arrivals in Israel aren't dropped) and added `HH:MM(:SS)` midnight rollover handling.
+  - Updated `ProviderManager` to re-raise `DatabaseNotInitializedError`, added centralized `@app.exception_handler(DatabaseNotInitializedError)` in `main.py` (removing repeated `try/except` in all 4 routers), optimized `StaticSQLiteProvider` with `_rows_to_candidates`, optimized `search_transit` (skipping numeric fallback + SQL anchor token pre-filter), and cleaned up `geocoding.py` (reusing `geo.py`, `settings.default_center_*`, `_append_unique_places`, Nominatim retry only on 0 raw hits).
+- **Frontend shared utilities, bug fixes & decomposition:**
+  - Created `frontend/src/utils/format.js` (`formatShortTime`, `normalizeRouteColor`, `normalizeLang`), `frontend/src/utils/geo.js` (`DEFAULT_CENTER`, `DEFAULT_ZOOM`, `CORRIDOR_BOUNDS`, `isInsideCorridor`, `haversineMeters`), and `frontend/src/utils/endpoints.js`.
+  - Extracted `PlaceDetailView.jsx`, `StopPicker.jsx` (with cancelled blur timer + `<label htmlFor>`), and `ItineraryCard.jsx` (keyboard-accessible card selection).
+  - Fixed `RoutePlanner.executeSearch` un-aborted `AbortController` race/unmount leak and reused `requestLocation`; fixed `ArrivalsBoard` stale stop flash on stop switch; fixed `App.jsx` stale `activeRoute`, slow `/api/config` overwriting manual `dataMode`, and `nearbyStopsForPlace` pre-`flyTo` filter (`<= 2500m`); fixed `SearchBar` wasted pick re-fetch via `suppressNextSearchRef`; fixed `MapCanvas` zoom snap on language toggle via `lastFittedKeyRef` and added `PLACE_ORIGIN` pin; guarded `useUserLocation` with mounted/request-ID refs; validated array shape in `useLocalStorage`; removed unused `showJourneyOnMap` i18n key (`94` keys, 100% parity).
+- **Regression tests added:** `test_live_stride_timezone_and_midnight_rollover` + identical-coordinates `400` in `test_api_integration.py`; redundant pick-search check in `SearchBar.test.jsx`.
+
+### Verification Results
+- `I18N_PARITY_OK 94`
+- Backend `pytest -v`: **32 passed, 1 warning**.
+- Frontend `npm test`: **5 test files / 11 tests passed**.
+- Frontend `npm run build`: exited `0`.
+- Live real-GTFS smoke test on restarted backend (`http://127.0.0.1:8001`): all endpoints `200 OK`; `/api/plan` (`רוטשילד 50 -> קניון חולון`) dropped from **`1437ms` → `365ms`** (~4× faster!).
+- Note: Chrome remote debugging (`DevToolsActivePort`) was unavailable, so automated browser QA could not connect yet.

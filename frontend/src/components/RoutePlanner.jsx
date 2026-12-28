@@ -1,39 +1,27 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpDown,
-  ChevronDown,
-  ChevronUp,
   Clock,
-  Footprints,
   Loader2,
   LocateFixed,
-  MapPin,
-  Navigation,
   Search,
 } from "lucide-react";
-import { useDebounce } from "../hooks/useDebounce";
 import { useI18n } from "../i18n/I18nContext";
 import ErrorBanner from "./ErrorBanner";
+import ItineraryCard from "./ItineraryCard";
 import LoadingSkeleton from "./LoadingSkeleton";
+import StopPicker from "./StopPicker";
+import { fetchTripPlan, getLocalizedPlaceName } from "../services/api";
 import {
-  fetchTripPlan,
-  getLocalizedPlaceName,
-  getLocalizedStopName,
-  searchTransit,
-} from "../services/api";
-
-function formatShortTime(gtfsTime) {
-  if (!gtfsTime || typeof gtfsTime !== "string") {
-    return "";
-  }
-  const parts = gtfsTime.split(":");
-  if (parts.length < 2) {
-    return gtfsTime;
-  }
-  return `${parts[0].padStart(2, "0")}:${parts[1].padStart(2, "0")}`;
-}
+  buildGpsEndpoint,
+  buildMapCenterEndpoint,
+  getEndpointKey,
+  isPlaceEndpoint,
+  toStopEndpoint,
+} from "../utils/endpoints";
+import { DEFAULT_CENTER } from "../utils/geo";
 
 function getTodayIsoDate() {
   const now = new Date();
@@ -50,205 +38,13 @@ function getNowTimeHHMM() {
   return `${h}:${m}`;
 }
 
-function isPlaceEndpoint(endpoint) {
-  return Boolean(endpoint && endpoint.kind === "place");
-}
-
-function getEndpointLabel(endpoint, lang) {
-  if (!endpoint) {
-    return "";
-  }
-  return isPlaceEndpoint(endpoint)
-    ? getLocalizedPlaceName(endpoint, lang)
-    : getLocalizedStopName(endpoint, lang);
-}
-
-function getEndpointKey(endpoint) {
-  if (!endpoint) {
-    return null;
-  }
-  return isPlaceEndpoint(endpoint) ? `place:${endpoint.place_id}` : `stop:${endpoint.stop_id}`;
-}
-
-function toStopEndpoint(stop) {
-  if (!stop) {
-    return null;
-  }
-  return stop.kind ? stop : { ...stop, kind: "stop" };
-}
-
-function toPlaceEndpoint(place) {
-  if (!place) {
-    return null;
-  }
-  return place.kind ? place : { ...place, kind: "place" };
-}
-
-function StopPicker({
-  label,
-  placeholder,
-  value,
-  selectedStopFallback,
-  quickAction,
-  onSelect,
-}) {
-  const { lang, t } = useI18n();
-  const [text, setText] = useState(() => getEndpointLabel(value, lang));
-  const [open, setOpen] = useState(false);
-  const [options, setOptions] = useState({ stops: [], places: [] });
-  const [loading, setLoading] = useState(false);
-  const debouncedText = useDebounce(text.trim(), 220);
-
-  useEffect(() => {
-    setText(getEndpointLabel(value, lang));
-  }, [value, lang]);
-
-  useEffect(() => {
-    if (!open || !debouncedText) {
-      setOptions({ stops: [], places: [] });
-      setLoading(false);
-      return undefined;
-    }
-
-    const controller = new AbortController();
-    setLoading(true);
-    searchTransit(debouncedText, 8, controller.signal)
-      .then((payload) => {
-        setOptions({
-          stops: Array.isArray(payload.stops) ? payload.stops : [],
-          places: Array.isArray(payload.places) ? payload.places : [],
-        });
-        setLoading(false);
-      })
-      .catch((err) => {
-        if (err.name !== "AbortError") {
-          setOptions({ stops: [], places: [] });
-          setLoading(false);
-        }
-      });
-    return () => controller.abort();
-  }, [open, debouncedText]);
-
-  const hasOptions = options.places.length > 0 || options.stops.length > 0;
-  const fallbackEndpoint = toStopEndpoint(selectedStopFallback);
-
-  return (
-    <div className="relative">
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <label className="text-[11px] font-semibold text-slate-600">{label}</label>
-        <div className="flex items-center gap-2">
-          {quickAction}
-          {fallbackEndpoint && getEndpointKey(fallbackEndpoint) !== getEndpointKey(value) && (
-            <button
-              type="button"
-              onClick={() => {
-                onSelect(fallbackEndpoint);
-                setOpen(false);
-              }}
-              className="text-[11px] font-medium text-blue-600 hover:underline"
-            >
-              {t("useSelectedStop")}
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-blue-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
-        {isPlaceEndpoint(value) ? (
-          <Navigation className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-        ) : (
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-blue-600" aria-hidden="true" />
-        )}
-        <input
-          type="text"
-          value={text}
-          onFocus={() => setOpen(true)}
-          onBlur={() => window.setTimeout(() => setOpen(false), 150)}
-          onChange={(e) => {
-            setText(e.target.value);
-            if (value) {
-              onSelect(null);
-            }
-            setOpen(true);
-          }}
-          placeholder={placeholder}
-          className="w-full bg-transparent text-start text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none"
-        />
-        {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" aria-hidden="true" />}
-      </div>
-
-      {open && hasOptions && (
-        <div className="absolute inset-x-0 top-full z-[1050] mt-1 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
-          {options.places.length > 0 && (
-            <div className="mb-1 border-b border-slate-100 pb-1">
-              <p className="px-2.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
-                {t("placesSection")}
-              </p>
-              {options.places.map((place) => (
-                <button
-                  key={place.place_id}
-                  type="button"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    onSelect(toPlaceEndpoint(place));
-                    setOpen(false);
-                  }}
-                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-xs hover:bg-slate-50"
-                >
-                  <Navigation className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-slate-800">
-                      {getLocalizedPlaceName(place, lang)}
-                    </p>
-                    {place.address && (
-                      <p className="truncate text-[10px] text-slate-600">{place.address}</p>
-                    )}
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {options.stops.length > 0 && (
-            <div>
-              <p className="px-2.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
-                {t("stopsSection")}
-              </p>
-              {options.stops.map((stop) => (
-                <button
-                  key={stop.stop_id}
-                  type="button"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    onSelect(toStopEndpoint(stop));
-                    setOpen(false);
-                  }}
-                  className="flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-start text-xs hover:bg-slate-50"
-                >
-                  <span className="truncate font-medium text-slate-800">
-                    {getLocalizedStopName(stop, lang)}
-                  </span>
-                  {stop.stop_code && (
-                    <span className="shrink-0 font-mono text-[10px] text-slate-600">
-                      {stop.stop_code}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function RoutePlanner({
   initialOrigin = null,
   initialDestination = null,
   selectedStopFallback = null,
   userLocation = null,
-  mapCenter = [32.025, 34.785],
+  onRequestLocation,
+  mapCenter = DEFAULT_CENTER,
   autoSearchNonce = 0,
   onFocusStop,
   onSelectItinerary,
@@ -256,22 +52,16 @@ export default function RoutePlanner({
   onBack,
 }) {
   const { lang, isRtl, t } = useI18n();
-  const buildUserGpsOrigin = useCallback(
-    (loc) =>
-      toPlaceEndpoint({
-        place_id: "USER_GPS",
-        name: t("myLocation"),
-        name_en: t("myLocation"),
-        lat: loc.lat,
-        lon: loc.lon,
-      }),
-    [t]
-  );
+  const depTimeId = useId();
+  const serviceDateId = useId();
+  const mountedRef = useRef(true);
+  const activeControllerRef = useRef(null);
+
   const [origin, setOrigin] = useState(() => {
     if (initialOrigin) {
       return toStopEndpoint(initialOrigin);
     }
-    return userLocation ? buildUserGpsOrigin(userLocation) : null;
+    return userLocation ? buildGpsEndpoint(userLocation, t("myLocation")) : null;
   });
   const didAutoFillOriginRef = useRef(Boolean(initialOrigin || userLocation));
   const [destination, setDestination] = useState(() => toStopEndpoint(initialDestination));
@@ -285,6 +75,14 @@ export default function RoutePlanner({
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      activeControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
     if (initialOrigin) {
       didAutoFillOriginRef.current = true;
       setOrigin(toStopEndpoint(initialOrigin));
@@ -294,9 +92,9 @@ export default function RoutePlanner({
   useEffect(() => {
     if (!didAutoFillOriginRef.current && !initialOrigin && userLocation && !origin) {
       didAutoFillOriginRef.current = true;
-      setOrigin(buildUserGpsOrigin(userLocation));
+      setOrigin(buildGpsEndpoint(userLocation, t("myLocation")));
     }
-  }, [buildUserGpsOrigin, initialOrigin, origin, userLocation]);
+  }, [initialOrigin, origin, t, userLocation]);
 
   useEffect(() => {
     if (initialDestination) {
@@ -315,7 +113,10 @@ export default function RoutePlanner({
         return;
       }
 
+      activeControllerRef.current?.abort();
       const controller = new AbortController();
+      activeControllerRef.current = controller;
+
       setLoading(true);
       setError(null);
 
@@ -342,6 +143,9 @@ export default function RoutePlanner({
 
       fetchTripPlan(requestParams, controller.signal)
         .then((payload) => {
+          if (!mountedRef.current || activeControllerRef.current !== controller) {
+            return;
+          }
           setPlan(payload);
           setSelectedIdx(0);
           setExpandedLegs({});
@@ -353,7 +157,7 @@ export default function RoutePlanner({
           }
         })
         .catch((err) => {
-          if (err.name === "AbortError") {
+          if (err.name === "AbortError" || !mountedRef.current || activeControllerRef.current !== controller) {
             return;
           }
           setError(err.message || t("plannerError"));
@@ -376,53 +180,50 @@ export default function RoutePlanner({
   }, [autoSearchNonce]);
 
   const handleUseMyLocation = () => {
-    const fallbackToMapCenter = () => {
-      if (userLocation) {
-        didAutoFillOriginRef.current = true;
-        setOrigin(buildUserGpsOrigin(userLocation));
-        setLocating(false);
+    const applyGpsOrFallback = (loc) => {
+      if (!mountedRef.current) {
         return;
       }
       didAutoFillOriginRef.current = true;
-      setOrigin(
-        toPlaceEndpoint({
-          place_id: "MAP_CENTER",
-          name: t("mapCenterOrigin"),
-          name_en: t("mapCenterOrigin"),
-          lat: mapCenter[0],
-          lon: mapCenter[1],
-        })
-      );
+      if (loc) {
+        setOrigin(buildGpsEndpoint(loc, t("myLocation")));
+      } else if (userLocation) {
+        setOrigin(buildGpsEndpoint(userLocation, t("myLocation")));
+      } else {
+        setOrigin(buildMapCenterEndpoint(mapCenter, t("mapCenterOrigin")));
+      }
       setLocating(false);
     };
 
+    if (typeof onRequestLocation === "function") {
+      setLocating(true);
+      onRequestLocation({
+        onSuccess: (loc) => applyGpsOrFallback(loc),
+        onError: () => applyGpsOrFallback(null),
+      });
+      return;
+    }
+
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      fallbackToMapCenter();
+      applyGpsOrFallback(null);
       return;
     }
 
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        didAutoFillOriginRef.current = true;
-        setOrigin(
-          buildUserGpsOrigin({
-            lat: pos.coords.latitude,
-            lon: pos.coords.longitude,
-          })
-        );
-        setLocating(false);
-      },
-      () => fallbackToMapCenter(),
+      (pos) => applyGpsOrFallback({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      () => applyGpsOrFallback(null),
       { enableHighAccuracy: false, timeout: 4000 }
     );
   };
 
   const handleSwap = () => {
+    activeControllerRef.current?.abort();
     setOrigin(destination);
     setDestination(origin);
     setPlan(null);
     setError(null);
+    setLoading(false);
     onSelectItinerary?.(null);
   };
 
@@ -430,6 +231,10 @@ export default function RoutePlanner({
     event?.preventDefault?.();
     executeSearch(origin, destination, departureTime, serviceDate);
   };
+
+  const handleToggleLeg = useCallback((legKey) => {
+    setExpandedLegs((prev) => ({ ...prev, [legKey]: !prev[legKey] }));
+  }, []);
 
   const BackIcon = isRtl ? ArrowRight : ArrowLeft;
 
@@ -491,10 +296,11 @@ export default function RoutePlanner({
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+            <label htmlFor={depTimeId} className="mb-1 block text-[11px] font-semibold text-slate-600">
               {t("departureTimeLabel")}
             </label>
             <input
+              id={depTimeId}
               type="time"
               value={departureTime}
               onChange={(e) => setDepartureTime(e.target.value)}
@@ -502,10 +308,11 @@ export default function RoutePlanner({
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+            <label htmlFor={serviceDateId} className="mb-1 block text-[11px] font-semibold text-slate-600">
               {t("serviceDateLabel")}
             </label>
             <input
+              id={serviceDateId}
               type="date"
               value={serviceDate}
               onChange={(e) => setServiceDate(e.target.value)}
@@ -547,192 +354,23 @@ export default function RoutePlanner({
 
       {plan?.itineraries?.length > 0 && (
         <div className="space-y-2.5">
-          {plan.itineraries.map((itinerary, idx) => {
-            const isSelected = idx === selectedIdx;
-            const walkMinutes = itinerary.legs.reduce(
-              (sum, leg) => (leg.type === "walk" ? sum + (leg.duration_minutes || 0) : sum),
-              0
-            );
-            return (
-              <article
-                key={`${itinerary.departure_time}-${itinerary.arrival_time}-${idx}`}
-                onClick={() => {
-                  setSelectedIdx(idx);
-                  onSelectItinerary?.(itinerary);
-                }}
-                className={`cursor-pointer rounded-xl border bg-white p-3 shadow-sm transition ${
-                  isSelected
-                    ? "border-blue-500 ring-2 ring-blue-100"
-                    : "border-slate-200 hover:border-blue-300"
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-                  <div className="flex items-center gap-1.5">
-                    <div dir="ltr" className="font-mono text-sm font-bold text-slate-900">
-                      {formatShortTime(itinerary.departure_time)} →{" "}
-                      {formatShortTime(itinerary.arrival_time)}
-                    </div>
-                    {idx === 0 && plan.itineraries.length > 1 && (
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                        {t("fastestBadge")}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {walkMinutes > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                        <Footprints className="h-3 w-3" aria-hidden="true" />
-                        <span>{t("totalWalkBadge", { n: walkMinutes })}</span>
-                      </span>
-                    )}
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                      {itinerary.transfers === 0 ? t("directTrip") : t("oneTransfer")}
-                    </span>
-                    <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
-                      {t("durationMin", { n: itinerary.total_minutes })}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-2.5 space-y-2">
-                  {itinerary.legs.map((leg, legIdx) => {
-                    if (leg.type === "walk") {
-                      const isAccess = legIdx === 0;
-                      const isEgress = legIdx === itinerary.legs.length - 1;
-                      let walkText = t("walkLeg", {
-                        m: leg.distance_meters,
-                        n: leg.duration_minutes,
-                      });
-                      if (isAccess) {
-                        walkText = t("walkToStop", {
-                          stop: getLocalizedStopName(leg.to_stop, lang),
-                          m: leg.distance_meters,
-                          n: leg.duration_minutes,
-                        });
-                      } else if (isEgress) {
-                        walkText = t("walkToDest", {
-                          dest: getLocalizedStopName(leg.to_stop, lang),
-                          m: leg.distance_meters,
-                          n: leg.duration_minutes,
-                        });
-                      }
-                      return (
-                        <div
-                          key={`walk-${legIdx}`}
-                          className="flex items-start gap-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700"
-                        >
-                          <Footprints className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
-                          <span>{walkText}</span>
-                        </div>
-                      );
-                    }
-
-                    const color = `#${(leg.route_color || "2563EB").replace("#", "")}`;
-                    const legKey = `${idx}-${leg.trip_id}-${legIdx}`;
-                    const hasStops = Array.isArray(leg.stops) && leg.stops.length >= 2;
-                    const isExpanded = Boolean(expandedLegs[legKey]);
-
-                    return (
-                      <div key={`transit-${leg.trip_id}-${legIdx}`} className="rounded-lg p-1.5">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSelectRouteById?.(leg.route_id);
-                          }}
-                          className="flex w-full items-start gap-2.5 rounded-lg p-1 text-start transition hover:bg-slate-50"
-                        >
-                          <span
-                            className="mt-0.5 inline-flex min-w-10 shrink-0 items-center justify-center rounded-md px-2 py-0.5 text-xs font-bold text-white"
-                            style={{ backgroundColor: color }}
-                          >
-                            {leg.route_short_name}
-                          </span>
-                          <div className="min-w-0 flex-1 text-xs">
-                            <p className="font-semibold text-slate-800">
-                              {t("boardAndAlight", {
-                                from: getLocalizedStopName(leg.from_stop, lang),
-                                to: getLocalizedStopName(leg.to_stop, lang),
-                              })}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-slate-600">
-                              <span dir="ltr">
-                                {formatShortTime(leg.departure_time)}–{formatShortTime(leg.arrival_time)}
-                              </span>
-                              {!hasStops && <> · {t("stopsLegCount", { n: leg.stops_count })}</>}
-                            </p>
-                          </div>
-                        </button>
-
-                        {hasStops && (
-                          <div className="mt-0.5 ps-12">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setExpandedLegs((prev) => ({ ...prev, [legKey]: !prev[legKey] }));
-                              }}
-                              aria-expanded={isExpanded}
-                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-blue-700 transition hover:bg-blue-50"
-                            >
-                              {isExpanded ? (
-                                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                              ) : (
-                                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                              )}
-                              <span>
-                                {isExpanded
-                                  ? t("hideLegStops")
-                                  : t("showLegStops", { n: leg.stops_count })}
-                              </span>
-                            </button>
-
-                            {isExpanded && (
-                              <ol
-                                className="ms-2 mt-1.5 space-y-1 border-s-2 ps-3"
-                                style={{ borderColor: color }}
-                              >
-                                {leg.stops.map((stop, sIdx) => {
-                                  const isEndpoint = sIdx === 0 || sIdx === leg.stops.length - 1;
-                                  return (
-                                    <li key={`${stop.stop_id}-${stop.stop_sequence}`}>
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setSelectedIdx(idx);
-                                          onSelectItinerary?.(itinerary);
-                                          onFocusStop?.(stop);
-                                        }}
-                                        className="flex w-full items-center justify-between gap-2 rounded px-1 py-0.5 text-start text-[11px] transition hover:bg-slate-100"
-                                      >
-                                        <span
-                                          className={`truncate ${
-                                            isEndpoint
-                                              ? "font-semibold text-slate-900"
-                                              : "text-slate-700"
-                                          }`}
-                                        >
-                                          {getLocalizedStopName(stop, lang)}
-                                        </span>
-                                        <span dir="ltr" className="shrink-0 font-mono text-[10px] text-slate-600">
-                                          {formatShortTime(stop.arrival_time || stop.departure_time)}
-                                        </span>
-                                      </button>
-                                    </li>
-                                  );
-                                })}
-                              </ol>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </article>
-            );
-          })}
+          {plan.itineraries.map((itinerary, idx) => (
+            <ItineraryCard
+              key={`${itinerary.departure_time}-${itinerary.arrival_time}-${idx}`}
+              itinerary={itinerary}
+              idx={idx}
+              isSelected={idx === selectedIdx}
+              isFastest={idx === 0 && plan.itineraries.length > 1}
+              expandedLegs={expandedLegs}
+              onSelect={() => {
+                setSelectedIdx(idx);
+                onSelectItinerary?.(itinerary);
+              }}
+              onToggleLeg={handleToggleLeg}
+              onSelectRouteById={onSelectRouteById}
+              onFocusStop={onFocusStop}
+            />
+          ))}
         </div>
       )}
     </div>

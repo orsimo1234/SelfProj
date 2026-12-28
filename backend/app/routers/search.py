@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException, Query
 
 from app.models import SearchResponse
-from app.services import DatabaseNotInitializedError, search_places, search_transit
+from app.services import search_places, search_transit
 
 router = APIRouter(prefix="/api", tags=["search"])
 
@@ -18,13 +18,6 @@ async def search_stops_and_routes(
     if not cleaned_q:
         raise HTTPException(status_code=422, detail="Search query must not be blank.")
 
-    try:
-        result = search_transit(cleaned_q, limit=limit)
-    except DatabaseNotInitializedError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Transit database is not initialized.",
-        ) from exc
-
+    result = search_transit(cleaned_q, limit=limit)
     places = await search_places(cleaned_q, limit=min(limit, 6))
     return SearchResponse(stops=result.stops, routes=result.routes, places=places)

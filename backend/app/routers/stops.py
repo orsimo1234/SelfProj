@@ -12,7 +12,7 @@ from app.providers import (
     StaticSQLiteProvider,
     StopNotFoundError,
 )
-from app.services import DatabaseNotInitializedError, get_stops_in_viewport
+from app.services import get_stops_in_viewport
 
 router = APIRouter(prefix="/api", tags=["stops"])
 
@@ -39,13 +39,7 @@ def _parse_reference_datetime(at: str | None) -> datetime:
 @router.get("/stops", response_model=ViewportStopsResponse)
 def list_viewport_stops(query: Annotated[ViewportQuery, Query()]) -> ViewportStopsResponse:
     """Return stops inside the requested map bounding box up to the configured marker cap."""
-    try:
-        return get_stops_in_viewport(query)
-    except DatabaseNotInitializedError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Transit database is not initialized.",
-        ) from exc
+    return get_stops_in_viewport(query)
 
 
 @router.get("/stops/{stop_id}/arrivals", response_model=ArrivalsResponse)
@@ -76,9 +70,4 @@ async def get_stop_arrivals(
         raise HTTPException(
             status_code=404,
             detail=f"Stop '{stop_id}' not found.",
-        ) from exc
-    except DatabaseNotInitializedError as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="Transit database is not initialized.",
         ) from exc

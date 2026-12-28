@@ -1,12 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { normalizeLang } from "../utils/format";
 import en from "./en.json";
 import he from "./he.json";
 
 const DICTIONARIES = { he, en };
-
-function normalizeLang(value) {
-  return value === "en" ? "en" : "he";
-}
 
 function getInitialLang() {
   const envLang = import.meta.env.VITE_DEFAULT_LANG;

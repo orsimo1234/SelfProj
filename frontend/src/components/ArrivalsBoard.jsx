@@ -16,17 +16,7 @@ import {
   getLocalizedHeadsign,
   getLocalizedStopName,
 } from "../services/api";
-
-function formatShortTime(gtfsTime) {
-  if (!gtfsTime || typeof gtfsTime !== "string") {
-    return "";
-  }
-  const parts = gtfsTime.split(":");
-  if (parts.length < 2) {
-    return gtfsTime;
-  }
-  return `${parts[0].padStart(2, "0")}:${parts[1].padStart(2, "0")}`;
-}
+import { formatShortTime, normalizeRouteColor } from "../utils/format";
 
 export default function ArrivalsBoard({
   stop,
@@ -43,6 +33,12 @@ export default function ArrivalsBoard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [refreshTick, setRefreshTick] = useState(0);
+
+  // Clear stale arrivals immediately when switching to a different stop.
+  useEffect(() => {
+    setData(null);
+    setError(null);
+  }, [stop?.stop_id]);
 
   const loadArrivals = useCallback(
     (signal) => {
@@ -197,7 +193,7 @@ export default function ArrivalsBoard({
       {data?.arrivals?.length > 0 && (
         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
           {data.arrivals.map((item) => {
-            const color = `#${(item.route_color || "2563EB").replace("#", "")}`;
+            const color = normalizeRouteColor(item.route_color);
             const minsLabel =
               item.minutes_until <= 0
                 ? t("arrivingNow")

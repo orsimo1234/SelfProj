@@ -11,11 +11,10 @@ from app.db import (
     db_session,
     get_active_service_ids,
     is_after_midnight_window,
-    resolve_db_path,
 )
-from app.models import ArrivalItem, ArrivalsResult, StopBase
+from app.models import ArrivalItem, ArrivalsResult
 from app.providers.base import StopNotFoundError
-from app.services.transit_queries import DatabaseNotInitializedError
+from app.services.mappers import DEFAULT_ROUTE_COLOR, get_stop_by_id, require_db_path
 
 
 def _query_service_arrivals(
@@ -49,6 +48,35 @@ def _query_service_arrivals(
     ).fetchall()
 
 
+def _rows_to_candidates(
+    rows: list[sqlite3.Row],
+    *,
+    current_seconds: int,
+    from_previous_day: bool,
+) -> list[tuple[int, str, str, ArrivalItem]]:
+    out: list[tuple[int, str, str, ArrivalItem]] = []
+    for row in rows:
+        dep_sec = int(row["departure_seconds"])
+        effective_sec = dep_sec - SECONDS_PER_DAY if from_previous_day else dep_sec
+        item = ArrivalItem(
+            route_id=str(row["route_id"]),
+            route_short_name=str(row["route_short_name"]),
+            route_color=str(row["route_color"] or DEFAULT_ROUTE_COLOR),
+            trip_id=str(row["trip_id"]),
+            trip_headsign=row["trip_headsign"],
+            trip_headsign_en=row["trip_headsign_en"],
+            arrival_time=str(row["arrival_time"]),
+            minutes_until=compute_minutes_until(
+                dep_sec,
+                current_seconds,
+                from_previous_day=from_previous_day,
+            ),
+            is_realtime=False,
+        )
+        out.append((effective_sec, item.route_short_name, item.trip_id, item))
+    return out
+
+
 class StaticSQLiteProvider:
     """TransitDataProvider backed by the local indexed SQLite GTFS database."""
 
@@ -62,39 +90,19 @@ class StaticSQLiteProvider:
         limit: int = 10,
     ) -> ArrivalsResult:
         """Return upcoming scheduled arrivals for stop_id as of now_dt."""
-        resolved = resolve_db_path(self._db_path)
-        if not resolved.exists():
-            raise DatabaseNotInitializedError(f"Database file not found: {resolved}")
-
+        resolved = require_db_path(self._db_path)
         current_seconds = datetime_to_service_seconds(now_dt)
 
         with db_session(resolved) as conn:
-            stop_row = conn.execute(
-                """
-                SELECT stop_id, stop_code, stop_name, stop_name_en, stop_lat, stop_lon
-                FROM stops
-                WHERE stop_id = ?
-                """,
-                (stop_id,),
-            ).fetchone()
-            if stop_row is None:
+            stop = get_stop_by_id(conn, stop_id)
+            if stop is None:
                 raise StopNotFoundError(f"Stop not found: {stop_id}")
-
-            stop = StopBase(
-                stop_id=str(stop_row["stop_id"]),
-                stop_code=stop_row["stop_code"],
-                stop_name=str(stop_row["stop_name"]),
-                stop_name_en=stop_row["stop_name_en"],
-                stop_lat=float(stop_row["stop_lat"]),
-                stop_lon=float(stop_row["stop_lon"]),
-            )
 
             candidates: list[tuple[int, str, str, ArrivalItem]] = []
 
             # Between 00:00 and 03:59, include previous service day trips encoded as >= 86400s.
             if is_after_midnight_window(now_dt):
-                prev_date = now_dt.date() - timedelta(days=1)
-                prev_services = get_active_service_ids(conn, prev_date)
+                prev_services = get_active_service_ids(conn, now_dt.date() - timedelta(days=1))
                 prev_rows = _query_service_arrivals(
                     conn,
                     stop_id=stop_id,
@@ -102,25 +110,11 @@ class StaticSQLiteProvider:
                     min_departure_seconds=current_seconds + SECONDS_PER_DAY,
                     limit=limit,
                 )
-                for row in prev_rows:
-                    dep_sec = int(row["departure_seconds"])
-                    effective_sec = dep_sec - SECONDS_PER_DAY
-                    item = ArrivalItem(
-                        route_id=str(row["route_id"]),
-                        route_short_name=str(row["route_short_name"]),
-                        route_color=str(row["route_color"] or "2563EB"),
-                        trip_id=str(row["trip_id"]),
-                        trip_headsign=row["trip_headsign"],
-                        trip_headsign_en=row["trip_headsign_en"],
-                        arrival_time=str(row["arrival_time"]),
-                        minutes_until=compute_minutes_until(
-                            dep_sec,
-                            current_seconds,
-                            from_previous_day=True,
-                        ),
-                        is_realtime=False,
+                candidates.extend(
+                    _rows_to_candidates(
+                        prev_rows, current_seconds=current_seconds, from_previous_day=True
                     )
-                    candidates.append((effective_sec, item.route_short_name, item.trip_id, item))
+                )
 
             today_services = get_active_service_ids(conn, now_dt.date())
             today_rows = _query_service_arrivals(
@@ -130,32 +124,17 @@ class StaticSQLiteProvider:
                 min_departure_seconds=current_seconds,
                 limit=limit,
             )
-            for row in today_rows:
-                dep_sec = int(row["departure_seconds"])
-                item = ArrivalItem(
-                    route_id=str(row["route_id"]),
-                    route_short_name=str(row["route_short_name"]),
-                    route_color=str(row["route_color"] or "2563EB"),
-                    trip_id=str(row["trip_id"]),
-                    trip_headsign=row["trip_headsign"],
-                    trip_headsign_en=row["trip_headsign_en"],
-                    arrival_time=str(row["arrival_time"]),
-                    minutes_until=compute_minutes_until(
-                        dep_sec,
-                        current_seconds,
-                        from_previous_day=False,
-                    ),
-                    is_realtime=False,
+            candidates.extend(
+                _rows_to_candidates(
+                    today_rows, current_seconds=current_seconds, from_previous_day=False
                 )
-                candidates.append((dep_sec, item.route_short_name, item.trip_id, item))
+            )
 
         candidates.sort(key=lambda entry: (entry[0], entry[1], entry[2]))
-        arrivals = [entry[3] for entry in candidates[:limit]]
-
         return ArrivalsResult(
             stop=stop,
             data_source="static",
             requested_mode="static",
             fallback_reason=None,
-            arrivals=arrivals,
+            arrivals=[entry[3] for entry in candidates[:limit]],
         )

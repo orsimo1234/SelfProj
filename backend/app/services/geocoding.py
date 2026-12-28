@@ -1,7 +1,6 @@
 """Place and address geocoding combining local bilingual landmarks and OSM Photon."""
 
 import logging
-import math
 import re
 from typing import Any
 
@@ -9,15 +8,17 @@ import httpx
 
 from app.config import settings
 from app.models import PlaceResult
+from app.services.geo import (
+    CORRIDOR_MAX_LAT,
+    CORRIDOR_MAX_LON,
+    CORRIDOR_MIN_LAT,
+    CORRIDOR_MIN_LON,
+    haversine_meters,
+    is_in_corridor,
+)
 
 logger = logging.getLogger(__name__)
 
-CORRIDOR_MIN_LAT = 31.90
-CORRIDOR_MAX_LAT = 32.16
-CORRIDOR_MIN_LON = 34.70
-CORRIDOR_MAX_LON = 34.90
-DEFAULT_BIAS_LAT = 32.025
-DEFAULT_BIAS_LON = 34.785
 _DEDUPE_DISTANCE_METERS = 80.0
 _HEBREW_PREFIXES = ("ה", "ב", "ל", "מ", "ו")
 _TOKEN_SPLIT_RE = re.compile(r"[^\w\u0590-\u05ff]+")
@@ -195,13 +196,13 @@ def tokens_match_hebrew(query_text: str, candidate_text: str) -> bool:
     return True
 
 
-def _distance_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    earth_r = 6_371_000.0
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    dp = math.radians(lat2 - lat1)
-    dl = math.radians(lon2 - lon1)
-    a = math.sin(dp / 2.0) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2.0) ** 2
-    return 2.0 * earth_r * math.asin(math.sqrt(min(1.0, a)))
+def _join_address_parts(street: str, number: str, city: str) -> str | None:
+    parts: list[str] = []
+    if street:
+        parts.append(f"{street} {number}".strip())
+    if city and city not in parts:
+        parts.append(city)
+    return ", ".join(parts) if parts else None
 
 
 def match_local_landmarks(query_text: str, *, limit: int = 5) -> list[PlaceResult]:
@@ -267,22 +268,30 @@ def match_local_landmarks(query_text: str, *, limit: int = 5) -> list[PlaceResul
 
 
 def _format_photon_address(props: dict[str, Any]) -> str | None:
-    parts: list[str] = []
-    street = str(props.get("street") or "").strip()
-    housenumber = str(props.get("housenumber") or "").strip()
-    city = str(props.get("city") or props.get("locality") or "").strip()
-    if street:
-        parts.append(f"{street} {housenumber}".strip())
-    if city and city not in parts:
-        parts.append(city)
-    return ", ".join(parts) if parts else None
+    return _join_address_parts(
+        str(props.get("street") or "").strip(),
+        str(props.get("housenumber") or "").strip(),
+        str(props.get("city") or props.get("locality") or "").strip(),
+    )
 
 
 def _is_duplicate_place(candidate: PlaceResult, existing: list[PlaceResult]) -> bool:
-    for item in existing:
-        if _distance_meters(candidate.lat, candidate.lon, item.lat, item.lon) < _DEDUPE_DISTANCE_METERS:
-            return True
-    return False
+    return any(
+        haversine_meters(candidate.lat, candidate.lon, item.lat, item.lon) < _DEDUPE_DISTANCE_METERS
+        for item in existing
+    )
+
+
+def _append_unique_places(
+    results: list[PlaceResult],
+    candidates: list[PlaceResult],
+    limit: int,
+) -> None:
+    for place in candidates:
+        if len(results) >= limit:
+            break
+        if not _is_duplicate_place(place, results):
+            results.append(place)
 
 
 NOMINATIM_BASE_URL = "https://nominatim.openstreetmap.org/search"
@@ -292,16 +301,13 @@ NOMINATIM_USER_AGENT = "MoovitLite/1.0 (local-transit-planner)"
 def _format_nominatim_address(item: dict[str, Any]) -> str | None:
     addr = item.get("address")
     if isinstance(addr, dict):
-        road = str(addr.get("road") or addr.get("pedestrian") or "").strip()
-        number = str(addr.get("house_number") or "").strip()
-        city = str(addr.get("city") or addr.get("town") or addr.get("suburb") or "").strip()
-        parts: list[str] = []
-        if road:
-            parts.append(f"{road} {number}".strip())
-        if city and city not in parts:
-            parts.append(city)
-        if parts:
-            return ", ".join(parts)
+        formatted = _join_address_parts(
+            str(addr.get("road") or addr.get("pedestrian") or "").strip(),
+            str(addr.get("house_number") or "").strip(),
+            str(addr.get("city") or addr.get("town") or addr.get("suburb") or "").strip(),
+        )
+        if formatted:
+            return formatted
     display = str(item.get("display_name") or "").strip()
     if not display:
         return None
@@ -342,7 +348,7 @@ async def _query_nominatim(
             lon = float(item["lon"])
         except (KeyError, TypeError, ValueError):
             continue
-        if not (CORRIDOR_MIN_LAT <= lat <= CORRIDOR_MAX_LAT and CORRIDOR_MIN_LON <= lon <= CORRIDOR_MAX_LON):
+        if not is_in_corridor(lat, lon):
             continue
         name = str(item.get("name") or "").strip()
         address = _format_nominatim_address(item)
@@ -379,8 +385,8 @@ async def search_places(
     timeout = httpx.Timeout(settings.geocoding_timeout_seconds)
     params = {
         "q": cleaned,
-        "lat": str(DEFAULT_BIAS_LAT),
-        "lon": str(DEFAULT_BIAS_LON),
+        "lat": str(settings.default_center_lat),
+        "lon": str(settings.default_center_lon),
         "limit": str(limit * 3),
     }
 
@@ -392,9 +398,8 @@ async def search_places(
             payload = response.json()
             features = payload.get("features") if isinstance(payload, dict) else None
             if isinstance(features, list):
+                photon_places: list[PlaceResult] = []
                 for feature in features:
-                    if len(results) >= limit:
-                        break
                     if not isinstance(feature, dict):
                         continue
                     geom = feature.get("geometry") or {}
@@ -407,24 +412,25 @@ async def search_places(
                         lat = float(coords[1])
                     except (TypeError, ValueError):
                         continue
-                    if not (CORRIDOR_MIN_LAT <= lat <= CORRIDOR_MAX_LAT and CORRIDOR_MIN_LON <= lon <= CORRIDOR_MAX_LON):
+                    if not is_in_corridor(lat, lon):
                         continue
                     name = str(props.get("name") or props.get("street") or "").strip()
                     if not name:
                         continue
                     osm_type = str(props.get("osm_type") or "N")
                     osm_id = str(props.get("osm_id") or f"{lat:.5f}_{lon:.5f}")
-                    place = PlaceResult(
-                        place_id=f"OSM_{osm_type}_{osm_id}",
-                        name=name,
-                        name_en=None,
-                        address=_format_photon_address(props),
-                        lat=lat,
-                        lon=lon,
-                        source="osm",
+                    photon_places.append(
+                        PlaceResult(
+                            place_id=f"OSM_{osm_type}_{osm_id}",
+                            name=name,
+                            name_en=None,
+                            address=_format_photon_address(props),
+                            lat=lat,
+                            lon=lon,
+                            source="osm",
+                        )
                     )
-                    if not _is_duplicate_place(place, results):
-                        results.append(place)
+                _append_unique_places(results, photon_places, limit)
         except (httpx.HTTPError, ValueError) as exc:
             logger.warning("Photon geocoding failed for %r: %s", cleaned, exc)
 
@@ -432,19 +438,16 @@ async def search_places(
         if client is None and len(results) < limit:
             try:
                 nom_results = await _query_nominatim(cleaned, limit, http_client)
-                for place in nom_results:
-                    if len(results) >= limit:
-                        break
-                    if not _is_duplicate_place(place, results):
-                        results.append(place)
-                if len(results) < limit:
+                _append_unique_places(results, nom_results, limit)
+                # Retry with prefix-stripped Hebrew query only if the raw Nominatim lookup returned 0 hits.
+                if not nom_results and len(results) < limit:
                     stripped_query = " ".join(normalize_search_tokens(cleaned))
                     if stripped_query and stripped_query != cleaned.lower():
-                        for place in await _query_nominatim(stripped_query, limit, http_client):
-                            if len(results) >= limit:
-                                break
-                            if not _is_duplicate_place(place, results):
-                                results.append(place)
+                        _append_unique_places(
+                            results,
+                            await _query_nominatim(stripped_query, limit, http_client),
+                            limit,
+                        )
             except (httpx.HTTPError, ValueError) as exc:
                 logger.warning("Nominatim geocoding failed for %r: %s", cleaned, exc)
 

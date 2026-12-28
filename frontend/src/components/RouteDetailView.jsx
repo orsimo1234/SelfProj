@@ -7,6 +7,7 @@ import {
   getLocalizedRouteName,
   getLocalizedStopName,
 } from "../services/api";
+import { normalizeRouteColor } from "../utils/format";
 
 export default function RouteDetailView({
   routeDetail,
@@ -23,7 +24,7 @@ export default function RouteDetailView({
   const route = routeDetail?.route;
   const directions = routeDetail?.directions || [];
   const activeDirection = directions[activeDirectionIndex] || directions[0] || null;
-  const badgeColor = `#${(route?.route_color || "2563EB").replace("#", "")}`;
+  const badgeColor = normalizeRouteColor(route?.route_color);
 
   return (
     <div className="flex flex-col gap-3 text-start">

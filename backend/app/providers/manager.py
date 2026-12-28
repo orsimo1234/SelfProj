@@ -7,6 +7,7 @@ import httpx
 
 from app.models import ArrivalsResult, RequestedDataMode
 from app.providers.base import ProviderError, StopNotFoundError, TransitDataProvider
+from app.services.mappers import DatabaseNotInitializedError
 
 logger = logging.getLogger(__name__)
 
@@ -59,8 +60,8 @@ class ProviderManager:
                 now_dt=now_dt,
                 limit=limit,
             )
-        except StopNotFoundError:
-            # Never mask an unknown stop ID as a live API fallback.
+        except (StopNotFoundError, DatabaseNotInitializedError):
+            # Never mask an unknown stop ID or uninitialized DB as a live API fallback.
             raise
         except httpx.TimeoutException as exc:
             logger.warning("Live provider timed out for stop %s: %s", stop_id, exc)

@@ -435,6 +435,40 @@ def test_plan_direct_same_stop_walking_and_errors(api_client: TestClient) -> Non
         == 400
     )
 
+    # Identical coordinates -> 400
+    assert (
+        api_client.get(
+            "/api/plan",
+            params={
+                "origin_lat": 32.01475,
+                "origin_lon": 34.77343,
+                "destination_lat": 32.01475,
+                "destination_lon": 34.77343,
+            },
+        ).status_code
+        == 400
+    )
+
+
+def test_live_stride_timezone_and_midnight_rollover() -> None:
+    from datetime import datetime, timezone
+    from app.providers.live_stride import _parse_arrival_datetime
+
+    local_now = datetime(2026, 12, 27, 16, 10, 0)
+    local_tz = datetime.now().astimezone().tzinfo
+    future_local = local_now + (datetime(2026, 12, 27, 16, 15, 0) - local_now)
+    aware_iso = future_local.replace(tzinfo=local_tz).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    parsed_aware = _parse_arrival_datetime(aware_iso, local_now)
+    assert parsed_aware is not None
+    assert parsed_aware.tzinfo is None
+    assert round((parsed_aware - local_now).total_seconds()) == 300
+
+    # Midnight rollover for HH:MM:SS timestamps: 23:55 -> 00:05 (+10 min, not -1430 min)
+    late_now = datetime(2026, 12, 27, 23, 55, 0)
+    parsed_rollover = _parse_arrival_datetime("00:05:00", late_now)
+    assert parsed_rollover is not None
+    assert int((parsed_rollover - late_now).total_seconds()) == 600
+
 
 def test_photon_geocoding_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
     import asyncio

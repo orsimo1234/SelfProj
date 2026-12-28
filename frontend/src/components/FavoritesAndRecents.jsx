@@ -1,6 +1,7 @@
 import { History, MapPin, Star, Trash2 } from "lucide-react";
 import { useI18n } from "../i18n/I18nContext";
 import { getLocalizedRouteName, getLocalizedStopName } from "../services/api";
+import { normalizeRouteColor } from "../utils/format";
 
 export default function FavoritesAndRecents({
   favorites = [],
@@ -86,7 +87,7 @@ export default function FavoritesAndRecents({
             {recents.map((entry) => {
               if (entry.type === "route") {
                 const route = entry.item;
-                const badgeColor = `#${(route.route_color || "2563EB").replace("#", "")}`;
+                const badgeColor = normalizeRouteColor(route.route_color);
                 return (
                   <li key={`route-${route.route_id}`}>
                     <button

@@ -1,16 +1,16 @@
 """Live arrival provider backed by the Open Bus Stride API (with strict timeout)."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import httpx
 
 from app.config import settings
-from app.db import db_session, resolve_db_path
-from app.models import ArrivalItem, ArrivalsResult, StopBase
+from app.db import db_session
+from app.models import ArrivalItem, ArrivalsResult
 from app.providers.base import LiveDataUnavailableError, ProviderError, StopNotFoundError
-from app.services.transit_queries import DatabaseNotInitializedError
+from app.services.mappers import DEFAULT_ROUTE_COLOR, get_stop_by_id, require_db_path
 
 
 def _parse_arrival_datetime(raw_value: Any, reference_dt: datetime) -> datetime | None:
@@ -25,7 +25,8 @@ def _parse_arrival_datetime(raw_value: Any, reference_dt: datetime) -> datetime 
     try:
         parsed = datetime.fromisoformat(normalized)
         if parsed.tzinfo is not None and reference_dt.tzinfo is None:
-            return parsed.astimezone(timezone.utc).replace(tzinfo=None)
+            # Convert tz-aware timestamps to local naive time to match naive local reference_dt.
+            return parsed.astimezone().replace(tzinfo=None)
         if parsed.tzinfo is None and reference_dt.tzinfo is not None:
             return parsed.replace(tzinfo=reference_dt.tzinfo)
         return parsed
@@ -39,7 +40,10 @@ def _parse_arrival_datetime(raw_value: Any, reference_dt: datetime) -> datetime 
             minutes = int(parts[1])
             seconds = int(parts[2]) if len(parts) == 3 else 0
             if 0 <= hours <= 23 and 0 <= minutes <= 59 and 0 <= seconds <= 59:
-                return reference_dt.replace(hour=hours, minute=minutes, second=seconds, microsecond=0)
+                candidate = reference_dt.replace(hour=hours, minute=minutes, second=seconds, microsecond=0)
+                if (candidate - reference_dt).total_seconds() < -12 * 3600:
+                    candidate += timedelta(days=1)
+                return candidate
         except ValueError:
             return None
     return None
@@ -91,30 +95,12 @@ class LiveStrideProvider:
         limit: int = 10,
     ) -> ArrivalsResult:
         """Fetch live arrivals from Open Bus Stride and normalize them to domain schemas."""
-        resolved = resolve_db_path(self._db_path)
-        if not resolved.exists():
-            raise DatabaseNotInitializedError(f"Database file not found: {resolved}")
+        resolved = require_db_path(self._db_path)
 
         with db_session(resolved) as conn:
-            stop_row = conn.execute(
-                """
-                SELECT stop_id, stop_code, stop_name, stop_name_en, stop_lat, stop_lon
-                FROM stops
-                WHERE stop_id = ?
-                """,
-                (stop_id,),
-            ).fetchone()
-            if stop_row is None:
+            stop = get_stop_by_id(conn, stop_id)
+            if stop is None:
                 raise StopNotFoundError(f"Stop not found: {stop_id}")
-
-            stop = StopBase(
-                stop_id=str(stop_row["stop_id"]),
-                stop_code=stop_row["stop_code"],
-                stop_name=str(stop_row["stop_name"]),
-                stop_name_en=stop_row["stop_name_en"],
-                stop_lat=float(stop_row["stop_lat"]),
-                stop_lon=float(stop_row["stop_lon"]),
-            )
 
             route_rows = conn.execute(
                 """
@@ -129,7 +115,7 @@ class LiveStrideProvider:
         local_routes: dict[str, tuple[str, str, str | None, str | None]] = {
             str(r["route_short_name"]): (
                 str(r["route_id"]),
-                str(r["route_color"] or "2563EB"),
+                str(r["route_color"] or DEFAULT_ROUTE_COLOR),
                 r["route_long_name"],
                 r["route_long_name_en"],
             )

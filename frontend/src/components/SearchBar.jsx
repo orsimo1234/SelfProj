@@ -17,6 +17,7 @@ export default function SearchBar({ onSelectStop, onSelectRoute, onSelectPlace }
   const [error, setError] = useState(null);
   const [results, setResults] = useState({ stops: [], routes: [], places: [] });
   const containerRef = useRef(null);
+  const suppressNextSearchRef = useRef(false);
   const debouncedQuery = useDebounce(query.trim(), 250);
 
   useEffect(() => {
@@ -34,6 +35,11 @@ export default function SearchBar({ onSelectStop, onSelectRoute, onSelectPlace }
       setResults({ stops: [], routes: [], places: [] });
       setLoading(false);
       setError(null);
+      return undefined;
+    }
+
+    if (suppressNextSearchRef.current) {
+      suppressNextSearchRef.current = false;
       return undefined;
     }
 
@@ -69,18 +75,21 @@ export default function SearchBar({ onSelectStop, onSelectRoute, onSelectPlace }
   };
 
   const handlePickStop = (stop) => {
+    suppressNextSearchRef.current = true;
     setOpen(false);
     setQuery(getLocalizedStopName(stop, lang));
     onSelectStop?.(stop);
   };
 
   const handlePickRoute = (route) => {
+    suppressNextSearchRef.current = true;
     setOpen(false);
     setQuery(route.route_short_name);
     onSelectRoute?.(route);
   };
 
   const handlePickPlace = (place) => {
+    suppressNextSearchRef.current = true;
     setOpen(false);
     setQuery(getLocalizedPlaceName(place, lang));
     onSelectPlace?.(place);

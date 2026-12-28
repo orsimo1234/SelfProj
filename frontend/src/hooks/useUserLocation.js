@@ -1,22 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CORRIDOR_BOUNDS, isInsideCorridor } from "../utils/geo";
 
-export const CORRIDOR_BOUNDS = {
-  minLat: 31.9,
-  maxLat: 32.16,
-  minLon: 34.7,
-  maxLon: 34.9,
-};
-
-export function isInsideCorridor(lat, lon) {
-  return (
-    typeof lat === "number" &&
-    typeof lon === "number" &&
-    lat >= CORRIDOR_BOUNDS.minLat &&
-    lat <= CORRIDOR_BOUNDS.maxLat &&
-    lon >= CORRIDOR_BOUNDS.minLon &&
-    lon <= CORRIDOR_BOUNDS.maxLon
-  );
-}
+export { CORRIDOR_BOUNDS, isInsideCorridor };
 
 /**
  * One-shot browser geolocation hook (no background watching/tracking).
@@ -26,17 +11,35 @@ export function isInsideCorridor(lat, lon) {
 export function useUserLocation() {
   const [location, setLocation] = useState(null);
   const [status, setStatus] = useState("idle");
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const requestLocation = useCallback(({ onSuccess, onError } = {}) => {
+    const reqId = ++requestIdRef.current;
+
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setStatus("unavailable");
+      if (mountedRef.current) {
+        setStatus("unavailable");
+      }
       onError?.("unavailable");
       return;
     }
 
-    setStatus("locating");
+    if (mountedRef.current) {
+      setStatus("locating");
+    }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        if (!mountedRef.current || reqId !== requestIdRef.current) {
+          return;
+        }
         const nextLocation = {
           lat: pos.coords.latitude,
           lon: pos.coords.longitude,
@@ -47,6 +50,9 @@ export function useUserLocation() {
         onSuccess?.(nextLocation);
       },
       (err) => {
+        if (!mountedRef.current || reqId !== requestIdRef.current) {
+          return;
+        }
         const nextStatus = err && err.code === 1 ? "denied" : "unavailable";
         setStatus(nextStatus);
         onError?.(nextStatus);

@@ -66,8 +66,13 @@ describe("SearchBar", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("/api/search?q=Holon");
 
     const placeBtn = await screen.findByText("Holon Institute of Technology (HIT)");
+    const callsAfterSearch = fetchMock.mock.calls.length;
     await user.click(placeBtn);
     expect(onSelectPlace).toHaveBeenCalledWith(expect.objectContaining({ place_id: "LM_HIT_HOLON" }));
+
+    // Picking an item must not fire a redundant debounced /api/search request.
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    expect(fetchMock.mock.calls.length).toBe(callsAfterSearch);
 
     await user.click(input);
     const routeBtn = await screen.findByText("189");

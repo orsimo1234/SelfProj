@@ -3,23 +3,12 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useI18n } from "../i18n/I18nContext";
 import { getLocalizedPlaceName, getLocalizedStopName } from "../services/api";
+import { formatShortTime, normalizeRouteColor } from "../utils/format";
+import { DEFAULT_CENTER, DEFAULT_ZOOM } from "../utils/geo";
 
-const DEFAULT_CENTER = [32.025, 34.785];
-const DEFAULT_ZOOM = 14;
 const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
-
-function formatShortTime(gtfsTime) {
-  if (!gtfsTime || typeof gtfsTime !== "string") {
-    return "";
-  }
-  const parts = gtfsTime.split(":");
-  if (parts.length < 2) {
-    return gtfsTime;
-  }
-  return `${parts[0].padStart(2, "0")}:${parts[1].padStart(2, "0")}`;
-}
 
 export default function MapCanvas({
   center = DEFAULT_CENTER,
@@ -43,6 +32,7 @@ export default function MapCanvas({
   const placeLayerRef = useRef(null);
   const userLayerRef = useRef(null);
   const routeLayerRef = useRef(null);
+  const lastFittedKeyRef = useRef(null);
   const viewportCallbackRef = useRef(onViewportChange);
   const selectStopCallbackRef = useRef(onSelectStop);
 
@@ -164,6 +154,21 @@ export default function MapCanvas({
             dashArray: "6, 8",
           }).addTo(layer);
 
+          if (leg.from_stop.stop_id === "PLACE_ORIGIN") {
+            const originPin = L.circleMarker(fromLatLon, {
+              radius: 8,
+              color: "#FFFFFF",
+              weight: 3,
+              fillColor: "#2563EB",
+              fillOpacity: 1,
+            });
+            originPin.bindTooltip(getLocalizedStopName(leg.from_stop, lang), {
+              direction: "top",
+              offset: [0, -10],
+            });
+            originPin.addTo(layer);
+          }
+
           if (leg.to_stop.stop_id === "PLACE_DEST") {
             const destPin = L.circleMarker(toLatLon, {
               radius: 9,
@@ -179,7 +184,7 @@ export default function MapCanvas({
             destPin.addTo(layer);
           }
         } else {
-          const color = `#${(leg.route_color || "2563EB").replace("#", "")}`;
+          const color = normalizeRouteColor(leg.route_color);
           const coords =
             Array.isArray(leg.polyline) && leg.polyline.length >= 2
               ? leg.polyline
@@ -283,16 +288,19 @@ export default function MapCanvas({
         }
       });
 
-      if (boundsPoints.length >= 2) {
+      const itinKey = `itin:${activeItinerary.departure_time}:${activeItinerary.arrival_time}:${transitLegs.map((l) => l.trip_id).join("|")}`;
+      if (lastFittedKeyRef.current !== itinKey && boundsPoints.length >= 2) {
         const bounds = L.latLngBounds(boundsPoints);
         if (bounds.isValid()) {
           map.fitBounds(bounds, { padding: [64, 64], maxZoom: 15 });
+          lastFittedKeyRef.current = itinKey;
         }
       }
       return;
     }
 
     if (!activeRoute) {
+      lastFittedKeyRef.current = null;
       return;
     }
 
@@ -303,7 +311,7 @@ export default function MapCanvas({
       return;
     }
 
-    const color = `#${(activeRoute.route?.route_color || "2563EB").replace("#", "")}`;
+    const color = normalizeRouteColor(activeRoute.route?.route_color);
     const polyline = L.polyline(coords, {
       color,
       weight: 5,
@@ -329,9 +337,13 @@ export default function MapCanvas({
       dot.addTo(layer);
     });
 
-    const bounds = polyline.getBounds();
-    if (bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [56, 56], maxZoom: 15 });
+    const routeKey = `route:${activeRoute.route?.route_id}:${activeDirectionIndex}`;
+    if (lastFittedKeyRef.current !== routeKey) {
+      const bounds = polyline.getBounds();
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [56, 56], maxZoom: 15 });
+        lastFittedKeyRef.current = routeKey;
+      }
     }
   }, [activeRoute, activeItinerary, activeDirectionIndex, lang, t]);
 

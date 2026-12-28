@@ -80,7 +80,6 @@
   "walkToStop": "לך ברגל לתחנת {stop} ({m} מ', ~{n} דק')",
   "walkToDest": "לך ברגל ליעד: {dest} ({m} מ', ~{n} דק')",
   "boardAndAlight": "עלה בתחנת {from} ← רד בתחנת {to}",
-  "showJourneyOnMap": "הצג מסלול על המפה",
   "stopsLegCount": "{n} תחנות",
   "showLegStops": "הצג {n} תחנות",
   "hideLegStops": "הסתר תחנות",
