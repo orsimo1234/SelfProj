@@ -14,6 +14,7 @@ from app.models import (
     ViewportQuery,
     ViewportStopsResponse,
 )
+from app.services.geocoding import normalize_search_tokens, tokens_match_hebrew
 
 
 class DatabaseNotInitializedError(Exception):
@@ -173,8 +174,33 @@ def search_transit(
             ),
         ).fetchall()
 
+        stops = [_row_to_stop(row) for row in stop_rows]
+
+        # Hebrew prefix-tolerant fallback (e.g. "המכון הטכנולוגי בחולון" -> matches "מכון טכנולוגי חולון").
+        # Only run when raw input contains word chars (preserves literal '%' wildcard behavior).
+        query_tokens = normalize_search_tokens(cleaned)
+        if query_tokens and len(stops) < limit:
+            seen_ids = {s.stop_id for s in stops}
+            all_stops = conn.execute(
+                """
+                SELECT stop_id, stop_code, stop_name, stop_name_en, stop_lat, stop_lon
+                FROM stops
+                ORDER BY stop_name ASC
+                """
+            ).fetchall()
+            for row in all_stops:
+                sid = str(row["stop_id"])
+                if sid in seen_ids:
+                    continue
+                combined = f"{row['stop_name']} {row['stop_name_en'] or ''} {row['stop_code'] or ''}"
+                if tokens_match_hebrew(cleaned, combined):
+                    stops.append(_row_to_stop(row))
+                    seen_ids.add(sid)
+                    if len(stops) >= limit:
+                        break
+
     return SearchResponse(
-        stops=[_row_to_stop(row) for row in stop_rows],
+        stops=stops,
         routes=[_row_to_route(row) for row in route_rows],
     )
 

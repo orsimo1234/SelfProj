@@ -117,7 +117,8 @@ describe("RoutePlanner", () => {
 
     // Test swap button moves origin into destination.
     await user.click(screen.getByRole("button", { name: "Swap origin and destination" }));
-    expect(screen.getByPlaceholderText("Pick origin stop...")).toHaveValue("Rishon LeZion CBS");
+    const inputs = screen.getAllByPlaceholderText("Pick stop, place, or address...");
+    expect(inputs[0]).toHaveValue("Rishon LeZion CBS");
   });
 
   it("renders direct 0-transfer and walking 1-transfer cards when both stops are set", async () => {
@@ -202,7 +203,7 @@ describe("RoutePlanner", () => {
       </I18nProvider>
     );
 
-    const destInput = screen.getByPlaceholderText("Pick destination stop...");
+    const destInput = screen.getAllByPlaceholderText("Pick stop, place, or address...")[1];
     await user.type(destInput, "Dizengoff");
     const option = await screen.findByText("Dizengoff Center TLV");
     await user.click(option);
@@ -212,5 +213,126 @@ describe("RoutePlanner", () => {
     expect(await screen.findByText("Direct")).toBeInTheDocument();
     expect(screen.getByText("1 transfer")).toBeInTheDocument();
     expect(screen.getByText("Walk 192m (~3 min)")).toBeInTheDocument();
+  });
+
+  it("auto-fills userLocation as Origin and sends origin_lat/origin_lon to /api/plan", async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        origin: {
+          stop_id: "USER_GPS",
+          stop_name: "My location",
+          stop_name_en: "My location",
+          stop_lat: 32.0155,
+          stop_lon: 34.7751,
+        },
+        destination: DEST,
+        itineraries: [],
+      }),
+    });
+
+    render(
+      <I18nProvider initialLang="en">
+        <RoutePlanner
+          userLocation={{ lat: 32.0155, lon: 34.7751, accuracy: 20 }}
+          initialDestination={DEST}
+          onBack={vi.fn()}
+        />
+      </I18nProvider>
+    );
+
+    const inputs = screen.getAllByPlaceholderText("Pick stop, place, or address...");
+    expect(inputs[0]).toHaveValue("My location");
+
+    await user.click(screen.getByRole("button", { name: "Find routes" }));
+
+    expect(fetchSpy).toHaveBeenCalled();
+    const calledUrl = String(fetchSpy.mock.calls[0][0]);
+    expect(calledUrl).toContain("/api/plan?");
+    expect(calledUrl).toContain("origin_lat=32.0155");
+    expect(calledUrl).toContain("origin_lon=34.7751");
+    expect(calledUrl).toContain("destination_stop_id=S_TLV_DIZENGOFF");
+  });
+
+  it("expands intermediate stops timeline and calls onFocusStop when clicking a stop", async () => {
+    const user = userEvent.setup();
+    const onFocusStop = vi.fn();
+    const midStop = {
+      stop_id: "S_HOLON_HIT",
+      stop_code: "20206",
+      stop_name: "מכון טכנולוגי חולון (HIT)",
+      stop_name_en: "Holon Institute of Technology (HIT)",
+      stop_lat: 32.0148,
+      stop_lon: 34.7734,
+      arrival_time: "08:14:00",
+      departure_time: "08:14:20",
+      stop_sequence: 2,
+    };
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        origin: ORIGIN,
+        destination: DEST,
+        itineraries: [
+          {
+            transfers: 0,
+            departure_time: "08:10:00",
+            arrival_time: "08:22:00",
+            total_minutes: 12,
+            legs: [
+              {
+                type: "transit",
+                route_id: "R189",
+                route_short_name: "189",
+                route_color: "2563EB",
+                trip_id: "T_GEO",
+                from_stop: ORIGIN,
+                to_stop: DEST,
+                departure_time: "08:10:00",
+                arrival_time: "08:22:00",
+                stops_count: 2,
+                polyline: [
+                  [ORIGIN.stop_lat, ORIGIN.stop_lon],
+                  [midStop.stop_lat, midStop.stop_lon],
+                  [DEST.stop_lat, DEST.stop_lon],
+                ],
+                stops: [
+                  { ...ORIGIN, arrival_time: "08:10:00", departure_time: "08:10:00", stop_sequence: 1 },
+                  midStop,
+                  { ...DEST, arrival_time: "08:22:00", departure_time: "08:22:00", stop_sequence: 3 },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    });
+
+    render(
+      <I18nProvider initialLang="en">
+        <RoutePlanner
+          initialOrigin={ORIGIN}
+          initialDestination={DEST}
+          onFocusStop={onFocusStop}
+          onBack={vi.fn()}
+        />
+      </I18nProvider>
+    );
+
+    await user.click(screen.getByRole("button", { name: "Find routes" }));
+
+    const toggleBtn = await screen.findByRole("button", { name: "Show 2 stops" });
+    expect(screen.queryByText("Holon Institute of Technology (HIT)")).not.toBeInTheDocument();
+
+    await user.click(toggleBtn);
+    expect(screen.getByRole("button", { name: "Hide stops" })).toBeInTheDocument();
+    expect(screen.getByText("08:14")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Holon Institute of Technology (HIT)"));
+    expect(onFocusStop).toHaveBeenCalledWith(
+      expect.objectContaining({ stop_id: "S_HOLON_HIT" })
+    );
   });
 });

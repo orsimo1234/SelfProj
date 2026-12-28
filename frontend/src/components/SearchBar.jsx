@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { Bus, Loader2, MapPin, Search, X } from "lucide-react";
+import { Bus, Loader2, MapPin, Navigation, Search, X } from "lucide-react";
 import { useDebounce } from "../hooks/useDebounce";
 import { useI18n } from "../i18n/I18nContext";
 import {
+  getLocalizedPlaceName,
   getLocalizedRouteName,
   getLocalizedStopName,
   searchTransit,
 } from "../services/api";
 
-export default function SearchBar({ onSelectStop, onSelectRoute }) {
+export default function SearchBar({ onSelectStop, onSelectRoute, onSelectPlace }) {
   const { lang, t } = useI18n();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [results, setResults] = useState({ stops: [], routes: [] });
+  const [results, setResults] = useState({ stops: [], routes: [], places: [] });
   const containerRef = useRef(null);
   const debouncedQuery = useDebounce(query.trim(), 250);
 
@@ -30,7 +31,7 @@ export default function SearchBar({ onSelectStop, onSelectRoute }) {
 
   useEffect(() => {
     if (!debouncedQuery) {
-      setResults({ stops: [], routes: [] });
+      setResults({ stops: [], routes: [], places: [] });
       setLoading(false);
       setError(null);
       return undefined;
@@ -45,6 +46,7 @@ export default function SearchBar({ onSelectStop, onSelectRoute }) {
         setResults({
           stops: Array.isArray(payload.stops) ? payload.stops : [],
           routes: Array.isArray(payload.routes) ? payload.routes : [],
+          places: Array.isArray(payload.places) ? payload.places : [],
         });
         setLoading(false);
       })
@@ -61,7 +63,7 @@ export default function SearchBar({ onSelectStop, onSelectRoute }) {
 
   const handleClear = () => {
     setQuery("");
-    setResults({ stops: [], routes: [] });
+    setResults({ stops: [], routes: [], places: [] });
     setError(null);
     setOpen(false);
   };
@@ -78,8 +80,15 @@ export default function SearchBar({ onSelectStop, onSelectRoute }) {
     onSelectRoute?.(route);
   };
 
+  const handlePickPlace = (place) => {
+    setOpen(false);
+    setQuery(getLocalizedPlaceName(place, lang));
+    onSelectPlace?.(place);
+  };
+
   const showDropdown = open && query.trim().length > 0;
-  const hasResults = results.stops.length > 0 || results.routes.length > 0;
+  const hasResults =
+    results.places.length > 0 || results.stops.length > 0 || results.routes.length > 0;
 
   return (
     <div ref={containerRef} className="relative">
@@ -120,7 +129,7 @@ export default function SearchBar({ onSelectStop, onSelectRoute }) {
 
       {showDropdown && (
         <div
-          className="absolute inset-x-0 top-full z-[1100] mt-2 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl"
+          className="mt-2 max-h-[min(22rem,55dvh)] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white shadow-sm"
           role="listbox"
         >
           {loading && !hasResults && (
@@ -133,6 +142,32 @@ export default function SearchBar({ onSelectStop, onSelectRoute }) {
 
           {!loading && !error && !hasResults && (
             <p className="px-4 py-3 text-start text-xs text-slate-500">{t("noSearchResults")}</p>
+          )}
+
+          {results.places.length > 0 && (
+            <div className="border-b border-slate-100 p-2">
+              <p className="px-2 pb-1 text-start text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+                {t("placesSection")}
+              </p>
+              {results.places.map((place) => (
+                <button
+                  key={place.place_id}
+                  type="button"
+                  onClick={() => handlePickPlace(place)}
+                  className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-start transition hover:bg-slate-50"
+                >
+                  <Navigation className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-800">
+                      {getLocalizedPlaceName(place, lang)}
+                    </p>
+                    {place.address && (
+                      <p className="truncate text-xs text-slate-500">{place.address}</p>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
           )}
 
           {results.routes.length > 0 && (

@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useI18n } from "../i18n/I18nContext";
-import { getLocalizedStopName } from "../services/api";
+import { getLocalizedPlaceName, getLocalizedStopName } from "../services/api";
 
 const DEFAULT_CENTER = [32.025, 34.785];
 const DEFAULT_ZOOM = 14;
@@ -10,12 +10,26 @@ const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 const OSM_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors';
 
+function formatShortTime(gtfsTime) {
+  if (!gtfsTime || typeof gtfsTime !== "string") {
+    return "";
+  }
+  const parts = gtfsTime.split(":");
+  if (parts.length < 2) {
+    return gtfsTime;
+  }
+  return `${parts[0].padStart(2, "0")}:${parts[1].padStart(2, "0")}`;
+}
+
 export default function MapCanvas({
   center = DEFAULT_CENTER,
   zoom = DEFAULT_ZOOM,
   stops = [],
   selectedStop = null,
+  selectedPlace = null,
+  userLocation = null,
   activeRoute = null,
+  activeItinerary = null,
   activeDirectionIndex = 0,
   focusTarget = null,
   onViewportChange,
@@ -26,6 +40,8 @@ export default function MapCanvas({
   const mapRef = useRef(null);
   const zoomControlRef = useRef(null);
   const stopsLayerRef = useRef(null);
+  const placeLayerRef = useRef(null);
+  const userLayerRef = useRef(null);
   const routeLayerRef = useRef(null);
   const viewportCallbackRef = useRef(onViewportChange);
   const selectStopCallbackRef = useRef(onSelectStop);
@@ -59,6 +75,8 @@ export default function MapCanvas({
 
     routeLayerRef.current = L.layerGroup().addTo(map);
     stopsLayerRef.current = L.layerGroup().addTo(map);
+    placeLayerRef.current = L.layerGroup().addTo(map);
+    userLayerRef.current = L.layerGroup().addTo(map);
 
     const emitViewport = () => {
       if (!viewportCallbackRef.current) {
@@ -91,6 +109,8 @@ export default function MapCanvas({
       zoomControlRef.current = null;
       routeLayerRef.current = null;
       stopsLayerRef.current = null;
+      placeLayerRef.current = null;
+      userLayerRef.current = null;
     };
     // Initialize map once; subsequent updates run in dedicated effects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,6 +140,157 @@ export default function MapCanvas({
       return;
     }
     layer.clearLayers();
+
+    if (activeItinerary?.legs?.length) {
+      const boundsPoints = [];
+      const transitLegs = activeItinerary.legs.filter((l) => l.type === "transit");
+      const sameStopTransferIds = new Set();
+      for (let i = 0; i < transitLegs.length - 1; i += 1) {
+        if (transitLegs[i].to_stop.stop_id === transitLegs[i + 1].from_stop.stop_id) {
+          sameStopTransferIds.add(transitLegs[i].to_stop.stop_id);
+        }
+      }
+
+      activeItinerary.legs.forEach((leg, legIdx) => {
+        const fromLatLon = [leg.from_stop.stop_lat, leg.from_stop.stop_lon];
+        const toLatLon = [leg.to_stop.stop_lat, leg.to_stop.stop_lon];
+
+        if (leg.type === "walk") {
+          boundsPoints.push(fromLatLon, toLatLon);
+          L.polyline([fromLatLon, toLatLon], {
+            color: "#059669",
+            weight: 4,
+            opacity: 0.85,
+            dashArray: "6, 8",
+          }).addTo(layer);
+
+          if (leg.to_stop.stop_id === "PLACE_DEST") {
+            const destPin = L.circleMarker(toLatLon, {
+              radius: 9,
+              color: "#065F46",
+              weight: 3,
+              fillColor: "#10B981",
+              fillOpacity: 1,
+            });
+            destPin.bindTooltip(getLocalizedStopName(leg.to_stop, lang), {
+              direction: "top",
+              offset: [0, -10],
+            });
+            destPin.addTo(layer);
+          }
+        } else {
+          const color = `#${(leg.route_color || "2563EB").replace("#", "")}`;
+          const coords =
+            Array.isArray(leg.polyline) && leg.polyline.length >= 2
+              ? leg.polyline
+              : [fromLatLon, toLatLon];
+          coords.forEach((pt) => boundsPoints.push(pt));
+
+          // White casing underneath improves contrast over colored roads and tiles.
+          L.polyline(coords, {
+            color: "#FFFFFF",
+            weight: 8,
+            opacity: 0.85,
+            lineJoin: "round",
+            lineCap: "round",
+          }).addTo(layer);
+
+          L.polyline(coords, {
+            color,
+            weight: 5,
+            opacity: 0.95,
+            lineJoin: "round",
+            lineCap: "round",
+          }).addTo(layer);
+
+          const legStops = Array.isArray(leg.stops) ? leg.stops : [];
+          legStops.slice(1, -1).forEach((stop) => {
+            const midDot = L.circleMarker([stop.stop_lat, stop.stop_lon], {
+              radius: 4.5,
+              color,
+              weight: 2,
+              fillColor: "#FFFFFF",
+              fillOpacity: 1,
+            });
+            const timeText = formatShortTime(stop.arrival_time || stop.departure_time);
+            const stopLabel = getLocalizedStopName(stop, lang);
+            midDot.bindTooltip(timeText ? `${stopLabel} · ${timeText}` : stopLabel, {
+              direction: "top",
+              offset: [0, -6],
+            });
+            midDot.addTo(layer);
+          });
+
+          const isBoardTransfer = sameStopTransferIds.has(leg.from_stop.stop_id) && legIdx > 0;
+          const boardName = getLocalizedStopName(leg.from_stop, lang);
+          const boardTime = formatShortTime(leg.departure_time);
+          const boardDot = L.circleMarker(
+            fromLatLon,
+            isBoardTransfer
+              ? {
+                  radius: 9.5,
+                  color: "#0F172A",
+                  weight: 3,
+                  fillColor: "#F59E0B",
+                  fillOpacity: 1,
+                }
+              : {
+                  radius: 8,
+                  color,
+                  weight: 3.5,
+                  fillColor: "#FFFFFF",
+                  fillOpacity: 1,
+                }
+          );
+          const boardPrefix = isBoardTransfer ? t("transferStopLabel") : t("boardStopLabel");
+          boardDot.bindTooltip(
+            boardTime ? `${boardPrefix}: ${boardName} (${boardTime})` : `${boardPrefix}: ${boardName}`,
+            {
+              direction: "top",
+              offset: [0, -10],
+            }
+          );
+          boardDot.addTo(layer);
+
+          const nextLeg = activeItinerary.legs[legIdx + 1];
+          const drawnAsNextTransfer =
+            nextLeg &&
+            nextLeg.type === "transit" &&
+            sameStopTransferIds.has(leg.to_stop.stop_id) &&
+            nextLeg.from_stop.stop_id === leg.to_stop.stop_id;
+
+          if (!drawnAsNextTransfer) {
+            const alightName = getLocalizedStopName(leg.to_stop, lang);
+            const alightTime = formatShortTime(leg.arrival_time);
+            const alightDot = L.circleMarker(toLatLon, {
+              radius: 8,
+              color: "#FFFFFF",
+              weight: 3,
+              fillColor: color,
+              fillOpacity: 1,
+            });
+            alightDot.bindTooltip(
+              alightTime
+                ? `${t("alightStopLabel")}: ${alightName} (${alightTime})`
+                : `${t("alightStopLabel")}: ${alightName}`,
+              {
+                direction: "top",
+                offset: [0, -10],
+              }
+            );
+            alightDot.addTo(layer);
+          }
+        }
+      });
+
+      if (boundsPoints.length >= 2) {
+        const bounds = L.latLngBounds(boundsPoints);
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [64, 64], maxZoom: 15 });
+        }
+      }
+      return;
+    }
 
     if (!activeRoute) {
       return;
@@ -162,7 +333,7 @@ export default function MapCanvas({
     if (bounds.isValid()) {
       map.fitBounds(bounds, { padding: [56, 56], maxZoom: 15 });
     }
-  }, [activeRoute, activeDirectionIndex, lang]);
+  }, [activeRoute, activeItinerary, activeDirectionIndex, lang, t]);
 
   useEffect(() => {
     const layer = stopsLayerRef.current;
@@ -170,6 +341,9 @@ export default function MapCanvas({
       return;
     }
     layer.clearLayers();
+    if (activeItinerary?.legs?.length) {
+      return;
+    }
 
     // Ensure a stop chosen from Search/Favorites/Planner stays highlighted even outside current viewport fetch.
     const renderedStops =
@@ -202,7 +376,63 @@ export default function MapCanvas({
 
       marker.addTo(layer);
     });
-  }, [stops, selectedStop, lang]);
+  }, [stops, selectedStop, activeItinerary, lang]);
+
+  useEffect(() => {
+    const layer = placeLayerRef.current;
+    if (!layer) {
+      return;
+    }
+    layer.clearLayers();
+    if (!selectedPlace) {
+      return;
+    }
+    const marker = L.circleMarker([selectedPlace.lat, selectedPlace.lon], {
+      radius: 10,
+      color: "#065F46",
+      weight: 3,
+      fillColor: "#10B981",
+      fillOpacity: 0.95,
+    });
+    marker.bindTooltip(getLocalizedPlaceName(selectedPlace, lang), {
+      direction: "top",
+      offset: [0, -10],
+    });
+    marker.addTo(layer);
+  }, [selectedPlace, lang]);
+
+  useEffect(() => {
+    const layer = userLayerRef.current;
+    if (!layer) {
+      return;
+    }
+    layer.clearLayers();
+    if (!userLocation || typeof userLocation.lat !== "number" || typeof userLocation.lon !== "number") {
+      return;
+    }
+    L.circleMarker([userLocation.lat, userLocation.lon], {
+      radius: 16,
+      color: "#3B82F6",
+      weight: 1,
+      opacity: 0.35,
+      fillColor: "#3B82F6",
+      fillOpacity: 0.2,
+      interactive: false,
+    }).addTo(layer);
+
+    const dot = L.circleMarker([userLocation.lat, userLocation.lon], {
+      radius: 7,
+      color: "#FFFFFF",
+      weight: 3,
+      fillColor: "#2563EB",
+      fillOpacity: 1,
+    });
+    dot.bindTooltip(t("myLocation"), {
+      direction: "top",
+      offset: [0, -8],
+    });
+    dot.addTo(layer);
+  }, [userLocation, t]);
 
   return (
     <div

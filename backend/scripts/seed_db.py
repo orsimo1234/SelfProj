@@ -16,6 +16,7 @@ STOPS: tuple[tuple[str, str, str, str, float, float], ...] = (
     ("S_RISHON_CBS", "20101", "תחנה מרכזית ראשון לציון", "Rishon LeZion CBS", 31.9643, 34.7779),
     ("S_RISHON_ROTHSCHILD", "20102", "רוטשילד / הרצל ראשון לציון", "Rothschild / Herzl Rishon", 31.9698, 34.8012),
     ("S_HOLON_MALL", "20201", "קניון חולון", "Holon Mall", 32.0112, 34.7795),
+    ("S_HOLON_HIT", "20206", "מכון טכנולוגי חולון (HIT) / גולומב", "Holon Institute of Technology (HIT) / Golomb", 32.0148, 34.7734),
     ("S_HOLON_SOKOLOV", "20202", "סוקולוב / חומה ומגדל חולון", "Sokolov / Homa U'Migdal Holon", 32.0175, 34.7772),
     # ~190m Haversine from S_HOLON_SOKOLOV for <400m walking 1-transfer tests.
     ("S_HOLON_SOKOLOV_NEAR", "20203", "שנקר / סוקולוב חולון", "Shenkar / Sokolov Holon", 32.0190, 34.7782),
@@ -61,11 +62,12 @@ PATTERNS: list[dict[str, Any]] = [
         "shape_id": "SHP_189_0",
         "stops": [
             ("S_HOLON_MALL", 0),
-            ("S_HOLON_SOKOLOV", 4),
-            ("S_HOLON_JUNCTION", 10),
-            ("S_TLV_CBS", 17),
-            ("S_TLV_ALLENBY", 23),
-            ("S_TLV_CARMELIT", 27),
+            ("S_HOLON_HIT", 2),
+            ("S_HOLON_SOKOLOV", 5),
+            ("S_HOLON_JUNCTION", 11),
+            ("S_TLV_CBS", 18),
+            ("S_TLV_ALLENBY", 24),
+            ("S_TLV_CARMELIT", 28),
         ],
     },
     {
@@ -81,7 +83,8 @@ PATTERNS: list[dict[str, Any]] = [
             ("S_TLV_CBS", 10),
             ("S_HOLON_JUNCTION", 17),
             ("S_HOLON_SOKOLOV", 23),
-            ("S_HOLON_MALL", 27),
+            ("S_HOLON_HIT", 26),
+            ("S_HOLON_MALL", 28),
         ],
     },
     {
@@ -124,10 +127,11 @@ PATTERNS: list[dict[str, Any]] = [
         "headsign_en": "Dizengoff Center TLV",
         "shape_id": "SHP_74_0",
         "stops": [
-            ("S_HOLON_SOKOLOV_NEAR", 0),
-            ("S_WOLFSON", 7),
-            ("S_TLV_ALLENBY", 15),
-            ("S_TLV_DIZENGOFF", 21),
+            ("S_HOLON_HIT", 0),
+            ("S_HOLON_SOKOLOV_NEAR", 3),
+            ("S_WOLFSON", 9),
+            ("S_TLV_ALLENBY", 17),
+            ("S_TLV_DIZENGOFF", 23),
         ],
     },
     {
@@ -153,10 +157,11 @@ PATTERNS: list[dict[str, Any]] = [
         "shape_id": "SHP_489_0",
         "stops": [
             ("S_HOLON_MALL", 0),
-            ("S_HOLON_JUNCTION", 8),
-            ("S_TLV_CBS", 14),
-            ("S_TLV_ALLENBY", 20),
-            ("S_TLV_DIZENGOFF", 26),
+            ("S_HOLON_HIT", 3),
+            ("S_HOLON_JUNCTION", 9),
+            ("S_TLV_CBS", 15),
+            ("S_TLV_ALLENBY", 21),
+            ("S_TLV_DIZENGOFF", 27),
         ],
     },
 ]

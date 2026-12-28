@@ -5,14 +5,26 @@ import SearchBar from "../components/SearchBar";
 import { I18nProvider } from "../i18n/I18nContext";
 
 describe("SearchBar", () => {
-  it("debounces search requests, renders results, triggers callbacks, and closes on Escape", async () => {
+  it("debounces search requests, renders places/routes/stops, triggers callbacks, and closes on Escape", async () => {
     const user = userEvent.setup();
     const onSelectStop = vi.fn();
     const onSelectRoute = vi.fn();
+    const onSelectPlace = vi.fn();
 
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({
+        places: [
+          {
+            place_id: "LM_HIT_HOLON",
+            name: "מכון טכנולוגי חולון (HIT)",
+            name_en: "Holon Institute of Technology (HIT)",
+            address: "גולומב 52, חולון",
+            lat: 32.01475,
+            lon: 34.77343,
+            source: "landmark",
+          },
+        ],
         stops: [
           {
             stop_id: "S_HOLON_MALL",
@@ -37,7 +49,11 @@ describe("SearchBar", () => {
 
     render(
       <I18nProvider initialLang="en">
-        <SearchBar onSelectStop={onSelectStop} onSelectRoute={onSelectRoute} />
+        <SearchBar
+          onSelectStop={onSelectStop}
+          onSelectRoute={onSelectRoute}
+          onSelectPlace={onSelectPlace}
+        />
       </I18nProvider>
     );
 
@@ -49,9 +65,12 @@ describe("SearchBar", () => {
     });
     expect(String(fetchMock.mock.calls[0][0])).toContain("/api/search?q=Holon");
 
-    await screen.findByText("Holon Mall");
-    const routeBtn = await screen.findByText("189");
+    const placeBtn = await screen.findByText("Holon Institute of Technology (HIT)");
+    await user.click(placeBtn);
+    expect(onSelectPlace).toHaveBeenCalledWith(expect.objectContaining({ place_id: "LM_HIT_HOLON" }));
 
+    await user.click(input);
+    const routeBtn = await screen.findByText("189");
     await user.click(routeBtn);
     expect(onSelectRoute).toHaveBeenCalledWith(expect.objectContaining({ route_id: "R189" }));
 

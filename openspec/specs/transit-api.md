@@ -83,8 +83,8 @@ All endpoints live under `/api`.
 
 ### 3.4 `GET /api/search`
 - **Query Params:** `q: str` (min length 1, max 80), `limit: int = 15` (max 30).
-- **Behavior:** Searches `stops` (by `stop_name`, `stop_name_en`, `stop_code`) and `routes` (by `route_short_name`, `route_long_name`, `route_long_name_en`) using parameterized `LIKE`.
-- **Response `200`:** `{"stops": [...], "routes": [...]}`.
+- **Behavior:** Searches `stops` (by `stop_name`, `stop_name_en`, `stop_code` with Hebrew prefix-tolerant fallback) and `routes` (by `route_short_name`, `route_long_name`, `route_long_name_en`) using parameterized `LIKE`, plus `places` via curated bilingual corridor landmarks (`CORRIDOR_LANDMARKS`, e.g. HIT Holon) supplemented by OpenStreetMap Photon geocoding (`timeout=2.0s`, safe fallback).
+- **Response `200`:** `{"stops": [...], "routes": [...], "places": [...]}`.
 
 ### 3.5 `GET /api/stops/{stop_id}/arrivals`
 - **Query Params:**
@@ -121,9 +121,9 @@ All endpoints live under `/api`.
 
 ### 3.7 `GET /api/plan`
 - **Query Params:**
-  - `origin_stop_id: str`
-  - `destination_stop_id: str`
+  - Either `origin_stop_id: str` OR (`origin_lat: float`, `origin_lon: float`, optional `origin_name: str`)
+  - Either `destination_stop_id: str` OR (`destination_lat: float`, `destination_lon: float`, optional `destination_name: str`)
   - `departure_time: Optional[str] = None` (`HH:MM`, defaults to current server time)
   - `date: Optional[str] = None` (`YYYY-MM-DD`, defaults to today)
-- **Errors:** `400` if `origin_stop_id == destination_stop_id` or invalid time/date; `404` if either stop does not exist.
-- **Response `200`:** List of up to 5 ranked itineraries (0 or 1 transfer). See `routing-engine.md`.
+- **Errors:** `400` if origin/destination incomplete, `origin_stop_id == destination_stop_id`, or invalid time/date; `404` if a referenced stop ID does not exist.
+- **Response `200`:** List of up to 5 ranked itineraries (0 or 1 transfer, with access/egress `walk` legs when origin/destination are geocoded places). See `routing-engine.md`.

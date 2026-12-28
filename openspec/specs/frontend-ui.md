@@ -9,7 +9,7 @@ Deliver a sleek, clutter-free, mobile-first transit experience built with React,
 
 - **Full-Bleed Map Canvas (`100dvh`):** Leaflet + OpenStreetMap tile layer (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`).
 - **Floating Top Bar:**
-  - Search input (stops & lines by name/code/number) with instant dropdown results.
+  - Search input (stops, lines, and geocoded places/addresses including curated bilingual corridor landmarks and OpenStreetMap Photon) with instant dropdown results.
   - Compact action pills:
     - **Data Mode Toggle (`Static` / `Live`)** + status badge (`Static`, `Live`, or `Fallback to Static` warning state).
     - **Language Toggle (`עב` / `EN`)** switching `document.documentElement.lang` and `dir` (`rtl` / `ltr`) immediately.
@@ -41,9 +41,16 @@ Deliver a sleek, clutter-free, mobile-first transit experience built with React,
    - Displays clear badge showing `"Static Schedule"`, `"Live API"`, or `"Live Unavailable — Showing Static Schedule"` when `data_source === "fallback"`.
    - Clicking an arrival highlights that line's route polyline on the map.
 3. **A-to-B Route Planner:**
-   - Origin & Destination stop pickers (auto-complete from `/api/search` or "Use selected stop" / swap button).
-   - Optional departure time input.
-   - Displays 0- and 1-transfer itineraries with line badges, walking transfer indicator, and total duration.
+   - Origin & Destination stop/place pickers (auto-complete from `/api/search` for stops, landmarks, and geocoded addresses, plus "Use selected stop" / "My location" / swap button).
+   - Optional departure time and date inputs.
+   - Displays 0- and 1-transfer itineraries comparing exact stops against faster nearby-stop + walking options (`<= 900m`), with `"Fastest"` / `"הכי מהיר"` and total walking-time badges, line badges, access/egress/transfer walking steps, and total door-to-door duration, rendered on the map when selected.
+   - Transit legs render road-accurate GTFS `polyline` paths (with white casing for contrast), small intermediate stop dots with name/time tooltips, prominent boarding/transfer/alighting markers, and an optional dashed direct walking leg; background viewport stops are temporarily hidden while an itinerary is active.
+   - Each transit leg provides a collapsible `"Show X stops"` / `"הצג X תחנות"` timeline displaying ordered stops and scheduled times; clicking a stop pans/zooms the map to it without closing the planner.
+4. **One-Shot Browser Geolocation:**
+   - Uses a single non-blocking `navigator.geolocation.getCurrentPosition` lookup on mount (no continuous background GPS tracking or turn-by-turn navigation).
+   - Renders a blue "You are here" dot with translucent halo on the map and auto-centers once if the user is inside the Holon / Rishon LeZion / Tel Aviv corridor (`31.90–32.16`, `34.70–34.90`).
+   - Provides a floating RTL-safe Locate Me button above zoom controls; shows a dismissible hint when permission is denied or unavailable.
+   - Automatically defaults Origin in the Route Planner to the user's GPS location when no explicit origin stop is provided, falling back to the map center only if GPS is unavailable or denied.
 
 ---
 

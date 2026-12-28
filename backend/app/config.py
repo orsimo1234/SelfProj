@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     default_zoom: int = 14
     stride_api_base_url: str = "https://open-bus-stride-api.hasadna.org.il"
     stride_timeout_seconds: float = 3.0
+    geocoding_enabled: bool = True
+    geocoding_base_url: str = "https://photon.komoot.io/api/"
+    geocoding_timeout_seconds: float = 2.0
 
     @property
     def cors_origins_list(self) -> list[str]:

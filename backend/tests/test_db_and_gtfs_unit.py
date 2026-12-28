@@ -155,7 +155,7 @@ def test_get_active_service_ids_israeli_week(tmp_path: Path) -> None:
 def test_seed_database_deterministic_and_bilingual(tmp_path: Path) -> None:
     db_file = tmp_path / "seed.db"
     counts = seed_database(db_file)
-    assert counts["stops"] == 14
+    assert counts["stops"] == 15
     assert counts["routes"] == 6
     assert counts["calendar"] == 4
     assert counts["trips"] > 200

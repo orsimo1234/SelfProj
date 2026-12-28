@@ -6,7 +6,7 @@ export default function ResponsivePanel({ expanded, onToggleExpand, children }) 
 
   return (
     <aside
-      className={`fixed inset-x-0 bottom-0 z-[1000] flex flex-col rounded-t-3xl border-t border-slate-200 bg-white/95 shadow-2xl backdrop-blur-md transition-[height] duration-200 ease-out md:inset-x-auto md:bottom-4 md:start-4 md:top-32 md:h-auto md:max-h-none md:w-96 md:rounded-2xl md:border ${
+      className={`fixed inset-x-0 bottom-0 z-[990] flex flex-col rounded-t-3xl border-t border-slate-200 bg-white/95 shadow-2xl backdrop-blur-md transition-[height] duration-200 ease-out md:inset-x-auto md:bottom-4 md:start-4 md:top-[8.25rem] md:h-auto md:max-h-none md:w-96 md:rounded-2xl md:border ${
         expanded ? "h-[64dvh] max-h-[72dvh]" : "h-28"
       }`}
     >

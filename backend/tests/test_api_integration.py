@@ -31,7 +31,7 @@ def _override_live(handler, db_path: Path):
 def test_health_and_config(api_client: TestClient) -> None:
     health = api_client.get("/api/health", headers={"Origin": "http://localhost:5173"})
     assert health.status_code == 200
-    assert health.json() == {"status": "ok", "database": "connected", "stops_count": 14}
+    assert health.json() == {"status": "ok", "database": "connected", "stops_count": 15}
     assert health.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
     cfg = api_client.get("/api/config")
@@ -61,7 +61,7 @@ def test_viewport_stops_guard_cap_and_validation(api_client: TestClient) -> None
         params={"min_lat": 31.94, "max_lat": 32.12, "min_lon": 34.73, "max_lon": 34.86, "zoom": 14},
     )
     assert full.status_code == 200
-    assert full.json()["count"] == 14
+    assert full.json()["count"] == 15
     assert full.json()["truncated"] is False
     assert full.json()["zoom_too_low"] is False
 
@@ -72,6 +72,7 @@ def test_viewport_stops_guard_cap_and_validation(api_client: TestClient) -> None
     assert tight.status_code == 200
     assert {s["stop_id"] for s in tight.json()["stops"]} == {
         "S_HOLON_MALL",
+        "S_HOLON_HIT",
         "S_HOLON_SOKOLOV",
         "S_HOLON_SOKOLOV_NEAR",
     }
@@ -127,7 +128,17 @@ def test_search_bilingual_ranking_and_wildcard_safety(api_client: TestClient) ->
 
     wild = api_client.get("/api/search", params={"q": "%"})
     assert wild.status_code == 200
-    assert wild.json() == {"stops": [], "routes": []}
+    assert wild.json() == {"stops": [], "routes": [], "places": []}
+
+    hit_en = api_client.get("/api/search", params={"q": "HIT"})
+    assert hit_en.status_code == 200
+    assert any(s["stop_id"] == "S_HOLON_HIT" for s in hit_en.json()["stops"])
+    assert any(p["place_id"] == "LM_HIT_HOLON" for p in hit_en.json()["places"])
+
+    hit_he = api_client.get("/api/search", params={"q": "המכון הטכנולוגי בחולון"})
+    assert hit_he.status_code == 200
+    assert any(s["stop_id"] == "S_HOLON_HIT" for s in hit_he.json()["stops"])
+    assert any(p["place_id"] == "LM_HIT_HOLON" for p in hit_he.json()["places"])
 
     for bad in ({"q": ""}, {"q": "   "}, {"q": "x" * 81}, {"q": "1", "limit": 31}):
         assert api_client.get("/api/search", params=bad).status_code == 422
@@ -139,7 +150,7 @@ def test_route_detail_shaped_and_stop_fallback(api_client: TestClient) -> None:
     d189 = r189.json()
     assert len(d189["directions"]) == 2
     assert d189["directions"][0]["polyline_source"] == "shape"
-    assert len(d189["directions"][0]["stops"]) == 6
+    assert len(d189["directions"][0]["stops"]) == 7
     assert d189["polyline"] == d189["directions"][0]["polyline"]
 
     r204 = api_client.get("/api/routes/R204")
@@ -253,7 +264,38 @@ def test_plan_direct_same_stop_walking_and_errors(api_client: TestClient) -> Non
     d0 = direct.json()["itineraries"][0]
     assert d0["transfers"] == 0
     assert d0["departure_time"] == "08:20:00"
-    assert d0["arrival_time"] == "08:47:00"
+    assert d0["arrival_time"] == "08:48:00"
+    d0_leg = d0["legs"][0]
+    assert d0_leg["route_id"] == "R189"
+    assert len(d0_leg["stops"]) == d0_leg["stops_count"] + 1
+    assert d0_leg["stops"][0]["stop_id"] == "S_HOLON_MALL"
+    assert d0_leg["stops"][-1]["stop_id"] == "S_TLV_CARMELIT"
+    assert len(d0_leg["polyline"]) > len(d0_leg["stops"])  # Clipped multi-point GTFS shape
+    assert abs(d0_leg["polyline"][0][0] - d0_leg["from_stop"]["stop_lat"]) < 0.005
+    assert abs(d0_leg["polyline"][-1][0] - d0_leg["to_stop"]["stop_lat"]) < 0.005
+
+    # Unshaped route fallback (R204 has shape_id=None) -> stop-coordinate polyline
+    unshaped = api_client.get(
+        "/api/plan",
+        params={
+            "origin_stop_id": "S_RISHON_CBS",
+            "destination_stop_id": "S_WOLFSON",
+            "departure_time": "08:00",
+            "date": "2026-12-24",
+        },
+    )
+    assert unshaped.status_code == 200
+    r204_it = next(
+        it for it in unshaped.json()["itineraries"] if it["legs"][0]["route_id"] == "R204"
+    )
+    r204_leg = r204_it["legs"][0]
+    assert len(r204_leg["stops"]) == 3
+    assert [s["stop_id"] for s in r204_leg["stops"]] == [
+        "S_RISHON_CBS",
+        "S_BAT_YAM_MALL",
+        "S_WOLFSON",
+    ]
+    assert r204_leg["polyline"] == [[s["stop_lat"], s["stop_lon"]] for s in r204_leg["stops"]]
 
     same_stop = api_client.get(
         "/api/plan",
@@ -340,3 +382,100 @@ def test_plan_direct_same_stop_walking_and_errors(api_client: TestClient) -> Non
         ).status_code
         == 404
     )
+
+    # Geocoded place coordinate routing to HIT Holon
+    to_hit = api_client.get(
+        "/api/plan",
+        params={
+            "origin_stop_id": "S_RISHON_CBS",
+            "destination_lat": 32.01475,
+            "destination_lon": 34.77343,
+            "destination_name": "מכון טכנולוגי חולון (HIT)",
+            "departure_time": "08:00",
+            "date": "2026-12-24",
+        },
+    )
+    assert to_hit.status_code == 200
+    hit_its = to_hit.json()["itineraries"]
+    assert len(hit_its) >= 1
+    assert to_hit.json()["destination"]["stop_name"] == "מכון טכנולוגי חולון (HIT)"
+
+    # Nearby-stop + walk comparison: from S_HOLON_MALL -> S_WOLFSON discovers walking to S_HOLON_HIT + direct R74
+    nearby_cmp = api_client.get(
+        "/api/plan",
+        params={
+            "origin_stop_id": "S_HOLON_MALL",
+            "destination_stop_id": "S_WOLFSON",
+            "departure_time": "08:15",
+            "date": "2026-12-24",
+        },
+    )
+    assert nearby_cmp.status_code == 200
+    hit_direct = next(
+        (
+            it
+            for it in nearby_cmp.json()["itineraries"]
+            if it["transfers"] == 0
+            and len(it["legs"]) == 2
+            and it["legs"][0]["type"] == "walk"
+            and it["legs"][0]["to_stop"]["stop_id"] == "S_HOLON_HIT"
+            and it["legs"][1]["route_id"] == "R74"
+        ),
+        None,
+    )
+    assert hit_direct is not None
+    assert 500 <= hit_direct["legs"][0]["distance_meters"] <= 850
+
+    # Incomplete coordinates -> 400
+    assert (
+        api_client.get(
+            "/api/plan",
+            params={"origin_stop_id": "S_RISHON_CBS", "destination_lat": 32.01475},
+        ).status_code
+        == 400
+    )
+
+
+def test_photon_geocoding_mocked(monkeypatch: pytest.MonkeyPatch) -> None:
+    import asyncio
+    from app.services.geocoding import search_places
+
+    monkeypatch.setattr(settings, "geocoding_enabled", True)
+
+    def photon_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {
+                            "osm_type": "W",
+                            "osm_id": 12345,
+                            "name": "רחוב סוקולוב 10",
+                            "street": "סוקולוב",
+                            "housenumber": "10",
+                            "city": "חולון",
+                        },
+                        "geometry": {"type": "Point", "coordinates": [34.7775, 32.0180]},
+                    },
+                    {
+                        # Outside corridor (Haifa) -> must be filtered out
+                        "type": "Feature",
+                        "properties": {"osm_type": "N", "osm_id": 999, "name": "חיפה"},
+                        "geometry": {"type": "Point", "coordinates": [34.99, 32.80]},
+                    },
+                ],
+            },
+        )
+
+    async def _run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(photon_handler)) as client:
+            return await search_places("סוקולוב 10 חולון", limit=5, client=client)
+
+    results = asyncio.run(_run())
+    assert len(results) == 1
+    assert results[0].source == "osm"
+    assert results[0].name == "רחוב סוקולוב 10"
+    assert results[0].address == "סוקולוב 10, חולון"

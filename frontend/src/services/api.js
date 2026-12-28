@@ -62,13 +62,41 @@ export function fetchRouteDetail(routeId, signal) {
 }
 
 export function fetchTripPlan(
-  { originStopId, destinationStopId, departureTime, date },
+  {
+    originStopId,
+    originLat,
+    originLon,
+    originName,
+    destinationStopId,
+    destinationLat,
+    destinationLon,
+    destinationName,
+    departureTime,
+    date,
+  },
   signal
 ) {
-  const params = new URLSearchParams({
-    origin_stop_id: originStopId,
-    destination_stop_id: destinationStopId,
-  });
+  const params = new URLSearchParams();
+  if (originStopId) {
+    params.set("origin_stop_id", originStopId);
+  } else if (originLat != null && originLon != null) {
+    params.set("origin_lat", String(originLat));
+    params.set("origin_lon", String(originLon));
+    if (originName) {
+      params.set("origin_name", originName);
+    }
+  }
+
+  if (destinationStopId) {
+    params.set("destination_stop_id", destinationStopId);
+  } else if (destinationLat != null && destinationLon != null) {
+    params.set("destination_lat", String(destinationLat));
+    params.set("destination_lon", String(destinationLon));
+    if (destinationName) {
+      params.set("destination_name", destinationName);
+    }
+  }
+
   if (departureTime) {
     params.set("departure_time", departureTime);
   }
@@ -76,6 +104,16 @@ export function fetchTripPlan(
     params.set("date", date);
   }
   return requestJson(`/api/plan?${params.toString()}`, { signal });
+}
+
+export function getLocalizedPlaceName(place, lang) {
+  if (!place) {
+    return "";
+  }
+  if (lang === "en" && place.name_en) {
+    return place.name_en;
+  }
+  return place.name || place.name_en || place.address || "";
 }
 
 export function getLocalizedStopName(stop, lang) {

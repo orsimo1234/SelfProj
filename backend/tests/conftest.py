@@ -26,6 +26,8 @@ def api_client(
 ) -> Iterator[TestClient]:
     """Yield a FastAPI TestClient wired to the isolated seeded temporary database."""
     monkeypatch.setattr(settings, "db_path", str(seeded_db_path))
+    # Keep automated tests offline and deterministic; geocoding HTTP is tested via MockTransport.
+    monkeypatch.setattr(settings, "geocoding_enabled", False)
     try:
         with TestClient(app) as client:
             yield client

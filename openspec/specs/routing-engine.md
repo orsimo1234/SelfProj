@@ -8,8 +8,9 @@ Find fast, valid 0-transfer (direct) and 1-transfer transit itineraries between 
 ## 2. Graph & Algorithm Design
 
 ### 2.1 Inputs
-- `origin_stop_id: str`
-- `destination_stop_id: str`
+- Origin: `origin_stop_id: str` OR geocoded place `(origin_lat, origin_lon, origin_name)`.
+- Destination: `destination_stop_id: str` OR geocoded place `(destination_lat, destination_lon, destination_name)`.
+- For **both** stops and places, candidate discovery includes spatially diverse stops within `900m` (`MAX_NEARBY_WALK_METERS`, ~12 min walk at `1.2 m/s`, falling back to up to 3 nearest stops within `2500m` if empty for a place), with access/egress `walk` legs added whenever `distance >= 25m`.
 - `service_date: date` (defaults to today)
 - `departure_seconds: int` (seconds from `00:00:00` on `service_date`, e.g., `08:30` -> `30600`)
 
@@ -39,8 +40,9 @@ Find fast, valid 0-transfer (direct) and 1-transfer transit itineraries between 
 
 ## 3. Ranking & Output Contract
 
-- Sort all valid itineraries by `(arrival_seconds ASC, transfers ASC, total_minutes ASC)`.
-- Return top `5` distinct itineraries.
+- Sort all valid itineraries by true door-to-door `(final_arrival_seconds ASC, transfers ASC, total_walk_meters ASC, total_minutes ASC)`.
+- Batched multi-stop SQL (`IN (...)`) compares exact stops against nearby-stop + walking alternatives (`<= 900m`) in one pass for both 0-transfer and 1-transfer searches.
+- Return top `5` distinct itineraries, preserving a comparison diversity slot for the fastest low-walk (`<= 300m`) or direct (`transfers == 0`) alternative when the top 5 would otherwise omit one.
 - **Itinerary Schema:**
   ```json
   {
@@ -62,7 +64,11 @@ Find fast, valid 0-transfer (direct) and 1-transfer transit itineraries between 
             "to_stop": { ... },
             "departure_time": "08:35:00",
             "arrival_time": "08:48:00",
-            "stops_count": 4
+            "stops_count": 4,
+            "polyline": [[32.0112, 34.7795], [32.014, 34.776], ...],
+            "stops": [
+              { "stop_id": "...", "stop_name": "...", "stop_lat": 32.0112, "stop_lon": 34.7795, "arrival_time": "08:35:00", "departure_time": "08:35:00", "stop_sequence": 1 }
+            ]
           },
           {
             "type": "walk",
@@ -88,3 +94,6 @@ Find fast, valid 0-transfer (direct) and 1-transfer transit itineraries between 
   }
   ```
 - If no 0- or 1-transfer route exists, return `200` with `"itineraries": []` (never `500`).
+- **Leg Geometry & Stops Enrichment:** For the top ranked itineraries only (`<= max_results`), each `TransitLeg` includes:
+  - `stops`: ordered `LegStop` items (`stop_sequence`, `arrival_time`, `departure_time`, plus `StopBase` metadata) from boarding stop to alighting stop inclusive.
+  - `polyline`: road-accurate GTFS `shapes` points clipped monotonically between the boarding and alighting stops (falling back to ordered stop coordinates when a trip has no shape or clipping diverges by `> 500m`).

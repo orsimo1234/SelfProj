@@ -627,3 +627,78 @@
 ### Next Steps (For Next Session)
 1. Commit Day 12 — Commit 24 changes: `fix(qa): polish RTL layout mirroring, contrast, and responsive sheet behavior`.
 2. Start **Phase 6 — Day 13 — Commit 25**: Finalize dev (`he`) vs prod (`en`) `DEFAULT_LANG` configs and perform security/Git tracking audit.
+
+---
+
+## Session 25 — 2026-12-27 (Real-Place Search & Routing Fix: HIT Holon + Geocoding)
+
+### Problem Reported by User
+- Searching for `"המכון הטכנולוגי בחולון"` or `"HIT"` returned no results because:
+  1. The app only searched the 14-stop local seed SQLite table (no place/address geocoding layer), and HIT wasn't in the seed stops.
+  2. Hebrew single-letter prefixes (`ה`/`ב`/`ל`/`מ`/`ו`) broke literal SQL `LIKE` matching (e.g., `"המכון הטכנולוגי בחולון"` vs `"מכון טכנולוגי חולון"`).
+
+### Summary of Fixes
+- Added stop `S_HOLON_HIT` (`20206`, `"מכון טכנולוגי חולון (HIT) / גולומב"`, `32.0148, 34.7734`) to `backend/scripts/seed_db.py` on routes `R189` (both dirs), `R74`, and `R489`, and re-seeded `backend/data/moovit_lite.db` (15 stops).
+- Added `backend/app/services/geocoding.py` with:
+  - Curated bilingual corridor landmarks (`CORRIDOR_LANDMARKS`, including `LM_HIT_HOLON` with `"HIT"`, `"המכון הטכנולוגי בחולון"`, `"holon institute of technology"`, `"גולומב 52"` aliases).
+  - Non-destructive Hebrew prefix-tolerant matching (`tokens_match_hebrew` preserving root letters like `מ` in `מכון`).
+  - OpenStreetMap Photon live geocoding fallback (`timeout=2.0s`, corridor bounding-box filter, 80m dedupe, graceful error fallback).
+- Extended `SearchResponse` with `places: list[PlaceResult]`, made `GET /api/search` async to combine stops, routes, and places, and applied `tokens_match_hebrew` fallback in `search_transit`.
+- Extended `GET /api/plan` (`routing.py` & `routers/plan.py`) to accept place coordinates `(origin_lat, origin_lon, origin_name)` / `(destination_lat, destination_lon, destination_name)`, resolving up to 3 nearest stops within `2500m` and adding access/egress `walk` legs.
+- Updated frontend (`api.js`, `he.json`/`en.json`, `SearchBar.jsx`, `FloatingHeader.jsx`, `RoutePlanner.jsx`, `MapCanvas.jsx`, `App.jsx`) to display **Places & Addresses** in search, show a Place card with 1-click **"Plan route here" / "Plan from here"** + nearby stops, highlight selected places on the map, and allow picking stops OR places in `RoutePlanner`.
+- Synced `openspec/specs/transit-api.md`, `openspec/specs/routing-engine.md`, and `openspec/specs/frontend-ui.md`.
+
+### Verification Results
+- Backend `pytest -v`: **30 passed** (including `HIT`, `"המכון הטכנולוגי בחולון"`, place-coordinate `/api/plan`, and mocked Photon geocoding).
+- Frontend `npm test`: **5 test files / 9 tests passed**.
+- Frontend `npm run build`: exited `0`.
+
+---
+
+## Session 26 — 2026-12-27 (Real Israeli MoT GTFS Import, Universal Geocoding & Step-by-Step UX)
+
+### Summary & Decisions
+- Downloaded official Israeli Ministry of Transport GTFS archive (`israel-public-transportation.zip`, 144.8 MB, updated `2026-12-26`) and trimmed it atomically via `backend/scripts/trim_gtfs.py` into `backend/data/moovit_lite.db` (gitignored), then deleted the raw zip:
+  - **3,353** real stops
+  - **2,038** real routes (with deterministic high-contrast palette colors when GTFS `route_color` is blank)
+  - **5,960** calendars
+  - **83,290** trips
+  - **2,325,948** stop_times
+  - **1,467,119** shape points
+  - Zero foreign-key violations.
+- Upgraded `backend/app/services/geocoding.py` to combine curated bilingual landmarks with OpenStreetMap **Photon** + **Nominatim** fallback (Hebrew prefix retry, corridor bbox filter, 80m dedupe).
+- Optimized `backend/app/services/routing.py` for real-GTFS scale: SQL spatial bbox pre-filtering in `find_nearest_stops`, fast bounding-box pre-filter for `<= 400m` walking transfers, destination-anchored Leg 2 scan, and 2-hour initial search window with automatic full-day fallback.
+- Upgraded `RoutePlanner.jsx`, `MapCanvas.jsx`, `App.jsx`, and `he.json`/`en.json`:
+  - 1-click **"My location" / "המיקום שלי"** GPS origin button (with map-center fallback).
+  - Auto-search when clicking **"תכנן מסלול לכאן"** on any searched place/address.
+  - Explicit step-by-step instructions: `"לך ברגל לתחנת [שם] (X מ', ~Y דק')"`, `"עלה בתחנת [עלייה] ← רד בתחנת [ירידה]"`, `"לך ברגל ליעד: [יעד] (X מ', ~Y דק')"`.
+  - Full journey overlay on Leaflet (`activeItinerary`): dashed green walk polylines + solid colored transit polylines + stop dots + `fitBounds`.
+
+### Verification Results
+- Backend `pytest -v`: **30 passed**.
+- Frontend `npm test`: **5 test files / 9 tests passed**.
+- Frontend `npm run build`: exited `0`.
+- `git status --short -u` confirmed `moovit_lite.db` and `.zip` are ignored by `.gitignore`.
+
+### Geolocation Update (User Location as Default Origin)
+- Added `frontend/src/hooks/useUserLocation.js` (`useUserLocation`, `CORRIDOR_BOUNDS`, `isInsideCorridor`): one-shot non-blocking `navigator.geolocation.getCurrentPosition` lookup on mount (no continuous background tracking) with `requestLocation({ onSuccess, onError })`.
+- Added `locateMeAria` and `locationDeniedHint` to `frontend/src/i18n/he.json` and `en.json` (`88` keys, 100% parity).
+- Updated `frontend/src/components/MapCanvas.jsx` with `userLayerRef` rendering a translucent blue halo + crisp white-bordered blue "You are here" dot (`t("myLocation")` tooltip).
+- Updated `frontend/src/App.jsx` to auto-center once inside the corridor (`31.90–32.16`, `34.70–34.90`, guarding against `/api/config` overriding GPS), render a floating RTL-safe Locate Me button above Leaflet zoom controls with a dismissible hint on permission denial, and default `handleOpenPlanner` origin to `userLocation` (falling back to `mapCenter` only when unavailable/denied).
+- Updated `frontend/src/components/RoutePlanner.jsx` to accept `userLocation` and auto-populate `"My location"` as Origin once when no explicit origin is provided, without overwriting a manually cleared input.
+- Synced `openspec/specs/frontend-ui.md` and added a geolocation test in `frontend/src/__tests__/RoutePlanner.test.jsx`.
+- Re-verified: `I18N_PARITY_OK 88`, frontend `npm test` (**5 test files / 10 tests passed**), frontend `npm run build` exited `0`, backend `pytest -v` (**30 passed, 1 warning**).
+- Fixed search dropdown overlap and duplicate clear button: raised `FloatingHeader` to `z-[1100]`, lowered `ResponsivePanel` to `z-[990]` (`md:top-[8.25rem]`), converted `SearchBar` results list from `absolute` to in-flow (`max-h-[min(22rem,55dvh)] overscroll-contain`) so the header card expands cleanly without overlapping action pills or being clipped by the panel, and hid native `input[type="search"]` WebKit cancel/decoration buttons in `frontend/src/index.css`.
+- Added road-accurate GTFS bus polylines and intermediate stops for planned itineraries:
+  - Backend models (`transit.py`, `__init__.py`): added `LegStop(StopBase)` and extended `TransitLeg` with `polyline: list[list[float]]` and `stops: list[LegStop]`.
+  - Backend routing (`routing.py`): added `_load_leg_stops`, monotonic forward `_clip_shape_to_stops`, and request-cached `_enrich_itineraries_geometry` on top-ranked itineraries only (with unshaped / >500m divergence fallback to ordered stop coordinates).
+  - Frontend i18n (`he.json`, `en.json`): added `showLegStops`, `hideLegStops`, `boardStopLabel`, `alightStopLabel`, `transferStopLabel` (`93` keys, 100% parity).
+  - Frontend map (`MapCanvas.jsx`): renders white-cased road-accurate bus polylines, dashed direct walk polylines + destination pin, intermediate stop dots with name/time tooltips, prominent boarding/transfer/alighting markers, and temporarily hides background viewport stops during itinerary view.
+  - Frontend planner (`RoutePlanner.jsx`, `App.jsx`): added collapsible `"Show X stops"` / `"הצג X תחנות"` timeline per transit leg; clicking any stop pans/zooms the map onto it via `onFocusStop` without closing the planner.
+  - Synced `openspec/specs/routing-engine.md` and `openspec/specs/frontend-ui.md`, added shaped (`R189`) + unshaped (`R204`) backend tests and expandable-timeline Vitest test.
+  - Verified: `I18N_PARITY_OK 93`, backend `pytest -v` (**30 passed**), frontend `npm test` (**5 files / 11 tests passed**), `npm run build` exited `0`; restarted live backend on port `8001` and smoke-tested real GTFS `/api/plan` (`1242ms`, Line 19: `119` shape pts / `12` stops, Line 71: `139` shape pts / `12` stops, Line 204: `118` shape pts / `11` stops, `d_start=0.0m`, `d_end<=4.8m`).
+- Upgraded routing engine to compare exact stops against faster nearby-stop + walking alternatives (`<= 900m`) for **both** stops and places:
+  - Backend routing (`routing.py`): added `MAX_NEARBY_WALK_METERS = 900.0`, `find_nearby_candidate_stops` (with spatial cell spreading so distant corridors like HIT/Begin stay represented), batched multi-stop SQL `_find_direct_multi_stop` / `_find_one_transfer_multi_stop`, door-to-door ranking `(final_arr_sec, transfers, total_walk_m, ...)`, and `_select_diverse_itineraries` guaranteeing a low-walk (`<= 300m`) or direct comparison slot.
+  - Frontend i18n & UI (`he.json`, `en.json`, `RoutePlanner.jsx`): added `fastestBadge` and `totalWalkBadge` (`95` keys, 100% parity) displayed on itinerary cards for instant time-vs-walking comparison.
+  - Synced `openspec/specs/routing-engine.md` and `openspec/specs/frontend-ui.md`; added `S_HOLON_MALL -> S_WOLFSON` via walk to `S_HOLON_HIT` + `R74` integration test.
+  - Verified: `I18N_PARITY_OK 95`, backend `pytest -v` (**30 passed**), frontend `npm test` (**5 files / 11 tests passed**), `npm run build` exited `0`; restarted live backend on port `8001` and smoke-tested real GTFS `רוטשילד 50, ראשון לציון -> קניון חולון` (`1437ms`): Option 0 direct Line `77` + `716m` walk (`38m`, fastest) vs Option 4 low-walk `20 -> 73` (`49m`, `256m` total walk).

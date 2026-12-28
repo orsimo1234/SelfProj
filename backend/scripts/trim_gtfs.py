@@ -28,6 +28,25 @@ DEFAULT_MIN_LON = 34.73
 DEFAULT_MAX_LON = 34.86
 BATCH_SIZE = 5000
 
+_FALLBACK_ROUTE_COLORS: tuple[str, ...] = (
+    "2563EB",
+    "16A34A",
+    "EA580C",
+    "7C3AED",
+    "0891B2",
+    "DC2626",
+    "0284C7",
+    "4F46E5",
+)
+
+
+def _pick_route_color(raw_color: str | None, short_name: str) -> str:
+    cleaned = (raw_color or "").strip().lstrip("#")
+    if len(cleaned) in (3, 6):
+        return cleaned.upper()
+    digest = sum(ord(ch) for ch in short_name)
+    return _FALLBACK_ROUTE_COLORS[digest % len(_FALLBACK_ROUTE_COLORS)]
+
 
 def _find_zip_member(archive: zipfile.ZipFile, filename: str) -> str | None:
     """Locate a GTFS file at zip root or inside a single nested directory."""
@@ -272,7 +291,7 @@ def trim_gtfs_to_sqlite(
                 long_name = (row.get("route_long_name") or "").strip() or None
                 long_name_en = (row.get("route_long_name_en") or "").strip() or None
                 route_type = _safe_int(row.get("route_type"), default=3)
-                route_color = (row.get("route_color") or "").strip().lstrip("#") or "2563EB"
+                route_color = _pick_route_color(row.get("route_color"), short_name)
                 route_batch.append(
                     (route_id, agency_id, short_name, long_name, long_name_en, route_type, route_color)
                 )

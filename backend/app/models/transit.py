@@ -80,11 +80,24 @@ class RouteSummary(BaseModel):
     route_color: str = "2563EB"
 
 
+class PlaceResult(BaseModel):
+    """Geocoded landmark or address inside the transit corridor."""
+
+    place_id: str
+    name: str
+    name_en: str | None = None
+    address: str | None = None
+    lat: float
+    lon: float
+    source: Literal["landmark", "osm"] = "landmark"
+
+
 class SearchResponse(BaseModel):
     """Response schema for GET /api/search."""
 
     stops: list[StopBase]
     routes: list[RouteSummary]
+    places: list[PlaceResult] = Field(default_factory=list)
 
 
 class RouteDirectionDetail(BaseModel):
@@ -133,6 +146,14 @@ class ArrivalsResult(BaseModel):
 ArrivalsResponse = ArrivalsResult
 
 
+class LegStop(StopBase):
+    """Ordered stop along a planned transit leg with scheduled time."""
+
+    arrival_time: str
+    departure_time: str
+    stop_sequence: int
+
+
 class TransitLeg(BaseModel):
     """Transit vehicle segment within a planned itinerary."""
 
@@ -148,6 +169,8 @@ class TransitLeg(BaseModel):
     departure_time: str
     arrival_time: str
     stops_count: int
+    polyline: list[list[float]] = Field(default_factory=list)
+    stops: list[LegStop] = Field(default_factory=list)
 
 
 class WalkLeg(BaseModel):

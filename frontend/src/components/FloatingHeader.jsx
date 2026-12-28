@@ -10,13 +10,18 @@ export default function FloatingHeader({
   onOpenPlanner,
   onSelectStop,
   onSelectRoute,
+  onSelectPlace,
 }) {
   const { t, toggleLang } = useI18n();
 
   return (
-    <header className="pointer-events-none fixed inset-x-3 top-3 z-[1000] md:inset-x-auto md:start-4 md:top-4 md:w-96">
-      <div className="pointer-events-auto rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-lg backdrop-blur-md">
-        <SearchBar onSelectStop={onSelectStop} onSelectRoute={onSelectRoute} />
+    <header className="pointer-events-none fixed inset-x-3 top-3 z-[1100] md:inset-x-auto md:start-4 md:top-4 md:w-96">
+      <div className="pointer-events-auto rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-xl backdrop-blur-md">
+        <SearchBar
+          onSelectStop={onSelectStop}
+          onSelectRoute={onSelectRoute}
+          onSelectPlace={onSelectPlace}
+        />
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
           <ModeToggle

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { AlertCircle, MapPin, Server, ZoomIn } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertCircle, ArrowLeft, ArrowRight, LocateFixed, MapPin, Navigation, Route, Server, X, ZoomIn } from "lucide-react";
 import ArrivalsBoard from "./components/ArrivalsBoard";
 import ErrorBanner from "./components/ErrorBanner";
 import FavoritesAndRecents from "./components/FavoritesAndRecents";
@@ -15,12 +15,23 @@ import {
   RECENTS_STORAGE_KEY,
   useLocalStorage,
 } from "./hooks/useLocalStorage";
+import { isInsideCorridor, useUserLocation } from "./hooks/useUserLocation";
 import { useViewportStops } from "./hooks/useViewportStops";
 import { useI18n } from "./i18n/I18nContext";
-import { fetchConfig, fetchHealth, fetchRouteDetail } from "./services/api";
+import { fetchConfig, fetchHealth, fetchRouteDetail, getLocalizedPlaceName, getLocalizedStopName } from "./services/api";
+
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const r = 6371000;
+  const p1 = (lat1 * Math.PI) / 180;
+  const p2 = (lat2 * Math.PI) / 180;
+  const dp = ((lat2 - lat1) * Math.PI) / 180;
+  const dl = ((lon2 - lon1) * Math.PI) / 180;
+  const a = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
+  return 2 * r * Math.asin(Math.sqrt(Math.min(1, a)));
+}
 
 export default function App() {
-  const { applyServerDefaultLang, t } = useI18n();
+  const { lang, isRtl, applyServerDefaultLang, t } = useI18n();
   const [dataMode, setDataMode] = useState(APP_CONFIG.defaultDataMode);
   const [activeDataSource, setActiveDataSource] = useState(APP_CONFIG.defaultDataMode);
   const [mapCenter] = useState([32.025, 34.785]);
@@ -28,9 +39,13 @@ export default function App() {
   const [focusTarget, setFocusTarget] = useState(null);
   const [viewport, setViewport] = useState(null);
   const [selectedStop, setSelectedStop] = useState(null);
+  const [selectedPlace, setSelectedPlace] = useState(null);
   const [selectedRouteId, setSelectedRouteId] = useState(null);
   const [plannerOpen, setPlannerOpen] = useState(false);
   const [plannerOrigin, setPlannerOrigin] = useState(null);
+  const [plannerDestination, setPlannerDestination] = useState(null);
+  const [autoSearchNonce, setAutoSearchNonce] = useState(0);
+  const [activeItinerary, setActiveItinerary] = useState(null);
   const [activeRoute, setActiveRoute] = useState(null);
   const [activeDirectionIndex, setActiveDirectionIndex] = useState(0);
   const [routeLoading, setRouteLoading] = useState(false);
@@ -44,6 +59,9 @@ export default function App() {
   const [hasError, setHasError] = useState(false);
   const [favorites, setFavorites] = useLocalStorage(FAVORITES_STORAGE_KEY, []);
   const [recents, setRecents] = useLocalStorage(RECENTS_STORAGE_KEY, []);
+  const [locationNotice, setLocationNotice] = useState(false);
+  const didAutoCenterUserRef = useRef(false);
+  const { location: userLocation, status: locationStatus, requestLocation } = useUserLocation();
 
   const isConnected = Boolean(health && health.status === "ok");
 
@@ -79,7 +97,11 @@ export default function App() {
         if (typeof configData.max_viewport_stops === "number") {
           setMaxViewportStops(configData.max_viewport_stops);
         }
-        if (Array.isArray(configData.default_center) && configData.default_center.length === 2) {
+        if (
+          !didAutoCenterUserRef.current &&
+          Array.isArray(configData.default_center) &&
+          configData.default_center.length === 2
+        ) {
           setFocusTarget({
             lat: configData.default_center[0],
             lon: configData.default_center[1],
@@ -98,6 +120,21 @@ export default function App() {
     loadInitialStatus();
     return () => controller.abort();
   }, [applyServerDefaultLang, bootstrapTick]);
+
+  useEffect(() => {
+    if (!userLocation || didAutoCenterUserRef.current) {
+      return;
+    }
+    didAutoCenterUserRef.current = true;
+    if (isInsideCorridor(userLocation.lat, userLocation.lon)) {
+      setFocusTarget({
+        lat: userLocation.lat,
+        lon: userLocation.lon,
+        zoom: 15,
+        ts: Date.now(),
+      });
+    }
+  }, [userLocation]);
 
   useEffect(() => {
     if (!selectedRouteId) {
@@ -160,7 +197,9 @@ export default function App() {
   const handleSelectStop = useCallback(
     (stop, { trackRecent = false } = {}) => {
       setSelectedStop(stop);
+      setSelectedPlace(null);
       setSelectedRouteId(null);
+      setActiveItinerary(null);
       setPlannerOpen(false);
       setFocusTarget({ lat: stop.stop_lat, lon: stop.stop_lon, zoom: 15, ts: Date.now() });
       setPanelExpanded(true);
@@ -171,10 +210,22 @@ export default function App() {
     [pushRecent]
   );
 
+  const handleSelectPlace = useCallback((place) => {
+    setSelectedPlace(place);
+    setSelectedStop(null);
+    setSelectedRouteId(null);
+    setActiveItinerary(null);
+    setPlannerOpen(false);
+    setFocusTarget({ lat: place.lat, lon: place.lon, zoom: 15, ts: Date.now() });
+    setPanelExpanded(true);
+  }, []);
+
   const handleSelectRoute = useCallback(
     (route, { trackRecent = false } = {}) => {
       setSelectedRouteId(route.route_id);
       setSelectedStop(null);
+      setSelectedPlace(null);
+      setActiveItinerary(null);
       setPlannerOpen(false);
       setPanelExpanded(true);
       if (trackRecent) {
@@ -187,18 +238,83 @@ export default function App() {
   const handleSelectRouteById = useCallback((routeId) => {
     setSelectedRouteId(routeId);
     setSelectedStop(null);
+    setSelectedPlace(null);
+    setActiveItinerary(null);
     setPlannerOpen(false);
     setPanelExpanded(true);
   }, []);
 
-  const handleOpenPlanner = useCallback((originStop = null) => {
-    if (originStop) {
-      setPlannerOrigin(originStop);
+  const handleLocateMe = useCallback(() => {
+    setLocationNotice(false);
+    if (userLocation) {
+      setFocusTarget({
+        lat: userLocation.lat,
+        lon: userLocation.lon,
+        zoom: 15,
+        ts: Date.now(),
+      });
+    }
+    requestLocation({
+      onSuccess: (loc) => {
+        setLocationNotice(false);
+        setFocusTarget({
+          lat: loc.lat,
+          lon: loc.lon,
+          zoom: 15,
+          ts: Date.now(),
+        });
+      },
+      onError: () => {
+        if (!userLocation) {
+          setLocationNotice(true);
+        }
+      },
+    });
+  }, [requestLocation, userLocation]);
+
+  const handleOpenPlanner = useCallback((originStop = null, destEndpoint = null, { autoSearch = false } = {}) => {
+    const resolvedOrigin = originStop
+      ? originStop.kind
+        ? originStop
+        : { ...originStop, kind: "stop" }
+      : null;
+
+    if (resolvedOrigin) {
+      setPlannerOrigin(resolvedOrigin);
+    } else if (userLocation) {
+      setPlannerOrigin({
+        kind: "place",
+        place_id: "USER_GPS",
+        name: t("myLocation"),
+        name_en: t("myLocation"),
+        lat: userLocation.lat,
+        lon: userLocation.lon,
+      });
+    } else if (autoSearch) {
+      const fallbackLat = viewport ? (viewport.minLat + viewport.maxLat) / 2 : mapCenter[0];
+      const fallbackLon = viewport ? (viewport.minLon + viewport.maxLon) / 2 : mapCenter[1];
+      setPlannerOrigin({
+        kind: "place",
+        place_id: "MAP_CENTER",
+        name: t("mapCenterOrigin"),
+        name_en: t("mapCenterOrigin"),
+        lat: fallbackLat,
+        lon: fallbackLon,
+      });
+    } else {
+      setPlannerOrigin(null);
+    }
+
+    if (destEndpoint) {
+      setPlannerDestination(destEndpoint.kind ? destEndpoint : { ...destEndpoint, kind: "place" });
     }
     setPlannerOpen(true);
     setSelectedRouteId(null);
     setPanelExpanded(true);
-  }, []);
+    if (autoSearch) {
+      setAutoSearchNonce((n) => n + 1);
+    }
+  }, [mapCenter, t, userLocation, viewport]);
 
   const handleChangeDataMode = useCallback((nextMode) => {
     setDataMode(nextMode);
@@ -211,6 +327,19 @@ export default function App() {
     setActiveDataSource(dataSource);
   }, []);
 
+  const BackIcon = isRtl ? ArrowRight : ArrowLeft;
+  const nearbyStopsForPlace = selectedPlace
+    ? [...viewportStops]
+        .map((stop) => ({
+          stop,
+          distance: Math.round(
+            haversineMeters(selectedPlace.lat, selectedPlace.lon, stop.stop_lat, stop.stop_lon)
+          ),
+        }))
+        .sort((a, b) => a.distance - b.distance)
+        .slice(0, 4)
+    : [];
+
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-slate-100">
       <MapCanvas
@@ -218,7 +347,10 @@ export default function App() {
         zoom={mapZoom}
         stops={viewportStops}
         selectedStop={selectedStop}
+        selectedPlace={selectedPlace}
+        userLocation={userLocation}
         activeRoute={activeRoute}
+        activeItinerary={activeItinerary}
         activeDirectionIndex={activeDirectionIndex}
         focusTarget={focusTarget}
         onViewportChange={handleViewportChange}
@@ -232,10 +364,25 @@ export default function App() {
         onOpenPlanner={() => handleOpenPlanner(selectedStop)}
         onSelectStop={(stop) => handleSelectStop(stop, { trackRecent: true })}
         onSelectRoute={(route) => handleSelectRoute(route, { trackRecent: true })}
+        onSelectPlace={handleSelectPlace}
       />
 
-      {(zoomTooLow || truncated || stopsError) && (
-        <div className="pointer-events-none fixed inset-x-0 top-32 z-[950] flex justify-center px-4 md:top-4">
+      {(zoomTooLow || truncated || stopsError || locationNotice) && (
+        <div className="pointer-events-none fixed inset-x-0 top-32 z-[950] flex flex-col items-center gap-1.5 px-4 md:top-4">
+          {locationNotice && (
+            <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50/95 px-3.5 py-1.5 text-xs font-medium text-amber-800 shadow-md backdrop-blur">
+              <LocateFixed className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{t("locationDeniedHint")}</span>
+              <button
+                type="button"
+                onClick={() => setLocationNotice(false)}
+                aria-label={t("dismiss")}
+                className="rounded-full p-0.5 text-amber-700 transition hover:bg-amber-100"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
           {zoomTooLow && (
             <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-blue-700 shadow-md backdrop-blur">
               <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
@@ -257,6 +404,19 @@ export default function App() {
         </div>
       )}
 
+      <button
+        type="button"
+        onClick={handleLocateMe}
+        aria-label={t("locateMeAria")}
+        title={t("locateMeAria")}
+        className="fixed bottom-32 end-3 z-[950] flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-blue-600 shadow-md backdrop-blur transition hover:bg-blue-50 active:scale-95 md:bottom-24"
+      >
+        <LocateFixed
+          className={`h-5 w-5 ${locationStatus === "locating" ? "animate-pulse" : ""}`}
+          aria-hidden="true"
+        />
+      </button>
+
       <ResponsivePanel
         expanded={panelExpanded}
         onToggleExpand={() => setPanelExpanded((prev) => !prev)}
@@ -264,10 +424,99 @@ export default function App() {
         {plannerOpen ? (
           <RoutePlanner
             initialOrigin={plannerOrigin}
+            initialDestination={plannerDestination}
             selectedStopFallback={selectedStop}
+            userLocation={userLocation}
+            mapCenter={
+              viewport
+                ? [(viewport.minLat + viewport.maxLat) / 2, (viewport.minLon + viewport.maxLon) / 2]
+                : mapCenter
+            }
+            autoSearchNonce={autoSearchNonce}
+            onFocusStop={(stop) =>
+              setFocusTarget({ lat: stop.stop_lat, lon: stop.stop_lon, zoom: 16, ts: Date.now() })
+            }
+            onSelectItinerary={setActiveItinerary}
             onSelectRouteById={handleSelectRouteById}
-            onBack={() => setPlannerOpen(false)}
+            onBack={() => {
+              setPlannerOpen(false);
+              setActiveItinerary(null);
+            }}
           />
+        ) : selectedPlace ? (
+          <div className="flex flex-col gap-3 text-start">
+            <div className="flex items-start gap-2">
+              <button
+                type="button"
+                onClick={() => setSelectedPlace(null)}
+                aria-label={t("back")}
+                className="mt-0.5 rounded-lg p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+              >
+                <BackIcon className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <Navigation className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <h2 className="truncate text-base font-bold text-slate-900">
+                    {getLocalizedPlaceName(selectedPlace, lang)}
+                  </h2>
+                </div>
+                {selectedPlace.address && (
+                  <p className="mt-0.5 text-xs text-slate-600">{selectedPlace.address}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  handleOpenPlanner(null, { ...selectedPlace, kind: "place" }, { autoSearch: true })
+                }
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+              >
+                <Route className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("planToHere")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenPlanner({ ...selectedPlace, kind: "place" }, null)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                <Navigation className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("planFromHere")}</span>
+              </button>
+            </div>
+
+            {nearbyStopsForPlace.length > 0 && (
+              <div>
+                <h3 className="mb-1.5 text-xs font-semibold text-slate-700">
+                  {t("nearbyStopsHint")}
+                </h3>
+                <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+                  {nearbyStopsForPlace.map(({ stop, distance }) => (
+                    <li key={stop.stop_id}>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectStop(stop)}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-start transition hover:bg-slate-50"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <MapPin className="h-4 w-4 shrink-0 text-blue-600" aria-hidden="true" />
+                          <span className="truncate text-sm text-slate-800">
+                            {getLocalizedStopName(stop, lang)}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-xs text-slate-600">
+                          {t("walkDistance", { m: distance })}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
         ) : selectedStop ? (
           <ArrivalsBoard
             stop={selectedStop}
