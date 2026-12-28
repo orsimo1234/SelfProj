@@ -49,14 +49,15 @@ SelfProj/
 ├── CONTEXT.md                        # Running session log & decision memory
 ├── README.md                         # Final setup, run instructions & architecture guide (Phase 6)
 ├── .gitignore                        # Excludes .env, *.db, GTFS zips, node_modules, .venv
-├── .env.example                      # Safe template of environment variables (no secrets)
+├── .env.example                      # Safe local dev environment template (DEFAULT_LANG=he)
+├── .env.production.example           # Safe production environment template (DEFAULT_LANG=en)
 ├── openspec/                         # Spec-Driven Development (Source of Truth)
 │   ├── project.md                    # Framing (4 deliverables), tech context & assumptions
 │   ├── specs/
 │   │   ├── data-ingestion.md         # SQLite schema, indexes, trim_gtfs.py & seed_db.py
 │   │   ├── transit-api.md            # Strategy pattern, REST API contract & fallback metadata
-│   │   ├── routing-engine.md         # 0/1-transfer BFS/Dijkstra graph & calendar/time rules
-│   │   └── frontend-ui.md            # Map viewport, bottom sheet, dual-mode badge, i18n RTL/LTR
+│   │   ├── routing-engine.md         # 0/1-transfer BFS/Dijkstra, nearby-walk & GTFS clipping
+│   │   └── frontend-ui.md            # Map viewport, bottom sheet, geolocation, dual-mode, i18n
 │   └── changes/
 │       └── 001-mvp-foundation/
 │           ├── proposal.md           # MVP scope & rationale
@@ -64,23 +65,25 @@ SelfProj/
 │           └── tasks.md              # Phase-level OpenSpec task tracker
 ├── backend/
 │   ├── .env.example
+│   ├── .env.production.example
 │   ├── requirements.txt
 │   ├── app/
 │   │   ├── __init__.py
-│   │   ├── main.py                   # FastAPI entrypoint, CORS, routers, lifespan
-│   │   ├── config.py                 # Pydantic settings (DEFAULT_LANG, DB_PATH, STRIDE_TIMEOUT)
+│   │   ├── main.py                   # FastAPI entrypoint, CORS, routers
+│   │   ├── config.py                 # Pydantic settings (env-aware DEFAULT_LANG, DB_PATH, timeouts)
 │   │   ├── db.py                     # SQLite connection helper & schema initialization
-│   │   ├── models/                   # Pydantic request/response schemas
+│   │   ├── models/                   # Pydantic request/response schemas (incl. LegStop, PlaceResult)
 │   │   ├── providers/                # Strategy pattern: base, static_sqlite, live_stride, manager
-│   │   ├── services/                 # Search, arrivals, routing engine (BFS/Dijkstra)
-│   │   └── routers/                  # FastAPI route handlers (/health, /config, /stops, /routes, /plan)
+│   │   ├── services/                 # transit_queries, geocoding (Photon/Nominatim), routing
+│   │   └── routers/                  # FastAPI route handlers (/health, /config, /stops, /search, /routes, /plan)
 │   ├── scripts/
 │   │   ├── trim_gtfs.py              # Standalone Israeli MoT GTFS corridor trimmer -> SQLite
-│   │   └── seed_db.py                # Deterministic local seed dataset loader
+│   │   └── seed_db.py                # Deterministic 15-stop bilingual seed dataset loader
 │   ├── data/                         # Local SQLite DB (gitignored)
 │   └── tests/                        # pytest unit & integration suites
 └── frontend/
     ├── .env.example
+    ├── .env.production               # Safe Vite production defaults (VITE_DEFAULT_LANG=en)
     ├── package.json
     ├── vite.config.js                # Vite + Vitest config
     ├── tailwind.config.js
@@ -90,9 +93,9 @@ SelfProj/
         ├── App.jsx
         ├── config.js                 # Reads VITE_DEFAULT_LANG & API base URL
         ├── i18n/                     # he.json, en.json, I18nContext (RTL/LTR dir toggling)
-        ├── services/                 # API client with abort/debounce & fallback handling
-        ├── hooks/                    # useViewportStops, useDebounce, useLocalStorage, etc.
-        ├── components/               # MapCanvas, SearchBar, BottomSheet, ArrivalsBoard, RoutePlanner, ModeToggle
+        ├── services/                 # api.js (abort/fetch helpers & localization)
+        ├── hooks/                    # useViewportStops, useUserLocation, useDebounce, useLocalStorage
+        ├── components/               # MapCanvas, FloatingHeader, SearchBar, ResponsivePanel, ArrivalsBoard, RouteDetailView, RoutePlanner, ModeToggle, FavoritesAndRecents, ErrorBanner, LoadingSkeleton
         └── __tests__/                # Vitest unit & component tests
 ```
 

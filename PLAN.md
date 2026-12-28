@@ -103,7 +103,7 @@
 ### Day 13 — Production Config, Security Audit & OpenSpec Sync
 - [x] **Commit 25:** Add production environment config (`DEFAULT_LANG=en`, `VITE_DEFAULT_LANG=en` vs dev `he`), audit `.env.example`, CORS settings, input validation, and verify zero secrets/DB files are tracked by Git.
   - **Commit Message:** `chore(config): finalize dev/prod DEFAULT_LANG configs and security audit`
-- [ ] **Commit 26:** Synchronize all `openspec/` specifications (`project.md`, `specs/*.md`, `001-mvp-foundation/*`) and `AGENT.md` with the final implemented system.
+- [x] **Commit 26:** Synchronize all `openspec/` specifications (`project.md`, `specs/*.md`, `001-mvp-foundation/*`) and `AGENT.md` with the final implemented system.
   - **Commit Message:** `docs(openspec): synchronize specifications and framing with final implementation`
 
 ### Day 14 — Final `README.md` & Course Verification

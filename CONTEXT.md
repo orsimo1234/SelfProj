@@ -722,3 +722,18 @@
 
 ### Completed `PLAN.md` Items
 - `[x]` **Day 13 — Commit 25:** Finalize dev/prod `DEFAULT_LANG` configs and security audit.
+
+---
+
+## Session 28 — 2026-12-28 (Day 13 — Commit 26: OpenSpec & `AGENT.md` Synchronization)
+
+### Summary & Decisions
+- Synchronized `openspec/project.md`, `openspec/specs/data-ingestion.md`, `openspec/specs/transit-api.md`, `openspec/changes/001-mvp-foundation/design.md`, `proposal.md`, and `AGENT.md` with the final implemented system:
+  - Universal geocoding (`geocoding.py`: curated bilingual corridor landmarks + OSM Photon + Nominatim fallback + non-destructive Hebrew prefix tolerance).
+  - One-shot browser geolocation (`useUserLocation.js`), explicitly distinguishing it from out-of-scope background tracking.
+  - Batched multi-stop `900m` nearby-stop + walking comparisons with low-walk/direct diversity slot, clipped road-accurate GTFS polylines, and `LegStop` intermediate stops.
+  - Real Israeli MoT GTFS import metrics (`3,353` stops, `2,038` routes, `83,290` trips, `2.3M` stop_times, `1.47M` shapes) and 15-stop seed dataset (`S_HOLON_HIT`).
+  - Accurate file tree including `.env.production.example`, `frontend/.env.production`, and all frontend components/hooks.
+
+### Completed `PLAN.md` Items
+- `[x]` **Day 13 — Commit 26:** Synchronize all `openspec/` specifications and `AGENT.md` with the final implemented system.

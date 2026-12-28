@@ -107,11 +107,11 @@ CREATE TABLE IF NOT EXISTS shapes (
   3. Keep `trips` in kept `trip_id`s (keeping only trips that have at least 2 stops inside the corridor so routes are traversable).
   4. Keep `routes`, `calendar`, and `shapes` referenced by kept `trips`.
   5. Optional `calendar_dates.txt` exceptions if present (handle gracefully if absent).
-- **Output:** Atomically replace/rebuild `backend/data/moovit_lite.db` with all indexes created.
+- **Output:** Atomically replace/rebuild `backend/data/moovit_lite.db` with all indexes created and assign deterministic high-contrast hex `route_color` values whenever a GTFS route omits `route_color`. Verified against real Israeli MoT GTFS (`israel-public-transportation.zip`: `3,353` stops, `2,038` routes, `5,960` calendars, `83,290` trips, `2,325,948` stop_times, `1,467,119` shapes; zero FK violations).
 
 ---
 
 ## 5. Seed Dataset (`backend/scripts/seed_db.py`)
 
 - Must run standalone (`python -m scripts.seed_db`) with zero external downloads.
-- Populates realistic bilingual (Hebrew + English) stops, routes, shapes, weekday & weekend calendars, regular daytime trips, and after-midnight (`24:10:00`, `24:45:00`, `25:15:00`) trips across Holon, Rishon LeZion, and Tel Aviv so every feature and test runs immediately.
+- Populates `15` deterministic bilingual (Hebrew + English) stops (including `S_HOLON_HIT` / `20206`), routes (including unshaped `R204` for stop-sequence fallback testing), shapes, weekday & weekend calendars, regular daytime trips, and after-midnight (`24:10:00`, `24:45:00`, `25:15:00`, `25:45:00`) trips across Holon, Rishon LeZion, and Tel Aviv so every feature and test runs immediately.

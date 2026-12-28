@@ -38,6 +38,6 @@ Mirrors the 6 phases in `PLAN.md`. Updated alongside `PLAN.md` and `CONTEXT.md` 
 
 ## Phase 6: Final Polish & Documentation
 - [x] Audit `.env` / `DEFAULT_LANG` (dev `he` vs prod `en`), CORS & security boundaries
-- [ ] Sync all `openspec/` specs and `PLAN.md` with final implementation
+- [x] Sync all `openspec/` specs and `PLAN.md` with final implementation
 - [ ] Write comprehensive `README.md` (setup, GTFS script, run, architecture, course compliance)
 - [ ] Run final full verification (`pytest`, `Vitest`, build, smoke check) and finalize `CONTEXT.md`
